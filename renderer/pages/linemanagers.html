@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Line Managers — Modern HRM</title>
+  <link rel="stylesheet" href="../css/output.css" />
+</head>
+<body>
+  <div id="app-root">
+    <div class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <input id="lm-search" type="search" placeholder="Search line managers..." class="input-field w-64" />
+        <button id="btn-add-lm" type="button" class="btn-primary">+ Add Line Manager</button>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-100 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <th class="px-6 py-3">Name</th>
+                <th class="px-4 py-3">Email</th>
+                <th class="px-6 py-3 text-right">ID</th>
+              </tr>
+            </thead>
+            <tbody id="lm-tbody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="3" class="px-6 py-8 text-center text-sm text-slate-400">Loading line managers...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Line Manager Modal -->
+  <div id="lm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Add Line Manager</h3>
+        <button type="button" id="lm-modal-close" class="text-lg text-slate-400 hover:text-slate-600">&times;</button>
+      </div>
+      <form id="lm-form" class="mt-4 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="lm-fname" class="mb-1 block text-xs font-semibold text-slate-700">First Name</label>
+            <input id="lm-fname" type="text" required class="input-field" />
+          </div>
+          <div>
+            <label for="lm-lname" class="mb-1 block text-xs font-semibold text-slate-700">Last Name</label>
+            <input id="lm-lname" type="text" required class="input-field" />
+          </div>
+        </div>
+        <div>
+          <label for="lm-email" class="mb-1 block text-xs font-semibold text-slate-700">Email</label>
+          <input id="lm-email" type="email" required class="input-field" placeholder="manager@company.com" />
+        </div>
+        <div>
+          <label for="lm-pwd" class="mb-1 block text-xs font-semibold text-slate-700">Password</label>
+          <input id="lm-pwd" type="password" required class="input-field" placeholder="••••••••" />
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" id="lm-cancel" class="btn-secondary">Cancel</button>
+          <button type="submit" id="lm-submit" class="btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+  <script src="../js/utils/ui.js"></script>
+  <script src="../js/services/api.js"></script>
+  <script src="../js/services/auth.js"></script>
+  <script src="../js/utils/layout.js"></script>
+  <script src="../js/pages/linemanagers.js"></script>
+</body>
+</html>

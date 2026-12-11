@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Arrival — Modern HRM</title>
+  <link rel="stylesheet" href="../css/output.css" />
+</head>
+<body>
+  <div id="app-root">
+    <div class="space-y-6">
+      <!-- Top 4 Summary Cards -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Present Days</p>
+            <p id="stat-present" class="mt-2 text-2xl font-bold text-slate-900">0</p>
+          </div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">✓</div>
+        </div>
+
+        <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Late Arrivals</p>
+            <p id="stat-late" class="mt-2 text-2xl font-bold text-slate-900">0</p>
+          </div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">⚠</div>
+        </div>
+
+        <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Early Outs</p>
+            <p id="stat-early" class="mt-2 text-2xl font-bold text-slate-900">0</p>
+          </div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">⏱</div>
+        </div>
+
+        <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Absent Days</p>
+            <p id="stat-absent" class="mt-2 text-2xl font-bold text-slate-900">0</p>
+          </div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">✕</div>
+        </div>
+      </div>
+
+      <!-- Main Grid -->
+      <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <!-- Comprehensive Shift Ledger (9 cols) -->
+        <div class="rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-9">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-6 py-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Comprehensive Shift Ledger</h2>
+              <p id="ledger-subtitle" class="text-xs text-slate-500">Showing operational days</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="da-year" class="input-field w-24 text-xs"></select>
+              <select id="da-month" class="input-field w-28 text-xs">
+                <option value="1">Jan</option>
+                <option value="2">Feb</option>
+                <option value="3">Mar</option>
+                <option value="4">Apr</option>
+                <option value="5">May</option>
+                <option value="6">Jun</option>
+                <option value="7">Jul</option>
+                <option value="8">Aug</option>
+                <option value="9">Sep</option>
+                <option value="10">Oct</option>
+                <option value="11">Nov</option>
+                <option value="12">Dec</option>
+              </select>
+              <input id="da-date" type="date" class="input-field w-36 text-xs" />
+              <button id="da-clear-date" type="button" class="btn-secondary px-2.5 py-1.5 text-xs">Clear</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <th class="px-6 py-3">Date Frame</th>
+                  <th class="px-4 py-3">Punch Interval</th>
+                  <th class="px-4 py-3">Allocation Metrics &amp; Buffers</th>
+                  <th class="px-4 py-3">Leave Status</th>
+                  <th class="px-4 py-3">Efficiency Ratio</th>
+                  <th class="px-6 py-3 text-right">State Evaluation</th>
+                </tr>
+              </thead>
+              <tbody id="da-tbody" class="divide-y divide-slate-100">
+                <tr>
+                  <td colspan="6" class="px-6 py-8 text-center text-sm text-slate-400">Loading daily arrivals...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="flex items-center justify-between border-t border-slate-100 px-6 py-3">
+            <p id="da-pagination-info" class="text-xs text-slate-500">Page 1 of 1</p>
+            <div class="flex gap-2">
+              <button id="da-prev-page" type="button" class="btn-secondary px-3 py-1.5 text-xs" disabled>Previous</button>
+              <button id="da-next-page" type="button" class="btn-secondary px-3 py-1.5 text-xs" disabled>Next</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Sidebar (3 cols) -->
+        <div class="space-y-4 xl:col-span-3">
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Compliance Framework</p>
+              <h3 class="mt-0.5 text-sm font-bold text-slate-900">Allocation Policies</h3>
+            </div>
+            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <p class="text-xs font-semibold text-emerald-700">Target Thresholds</p>
+              <p class="mt-1 text-[11px] text-slate-500">Standard work ratios compute off an 8-hour target timeline model per cycle interval.</p>
+            </div>
+            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <p class="text-xs font-semibold text-amber-700">Break Overruns</p>
+              <p class="mt-1 text-[11px] text-slate-500">Exceeding meal time allowances or specialized personal allocations outputs automatic flag metrics.</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-indigo-600 p-5 text-white shadow-sm">
+            <h3 class="text-sm font-bold">Analytics Snapshot</h3>
+            <p class="mt-1 text-xs text-indigo-100">
+              Track your daily punch intervals, break buffers, and efficiency ratios across the selected month.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+  <script src="../js/utils/ui.js"></script>
+  <script src="../js/services/api.js"></script>
+  <script src="../js/services/auth.js"></script>
+  <script src="../js/utils/layout.js"></script>
+  <script src="../js/pages/daily-arrival.js"></script>
+</body>
+</html>

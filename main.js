@@ -1,0 +1,122 @@
+const { app, BrowserWindow, ipcMain, safeStorage } = require("electron");
+const { autoUpdater } = require("electron-updater");
+const path = require("path");
+const fs = require("fs");
+
+const TOKEN_FILE = path.join(app.getPath("userData"), "auth-token.enc");
+let mainWindow = null;
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 960,
+    minHeight: 640,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  mainWindow.loadFile(path.join(__dirname, "renderer/pages/login.html"));
+
+  mainWindow.once("ready-to-show", () => {
+    mainWindow.show();
+  });
+
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
+}
+
+// --- IPC Handlers ---
+
+ipcMain.handle("auth:saveToken", (_event, token) => {
+  if (!token || typeof token !== "string") return false;
+  if (safeStorage.isEncryptionAvailable()) {
+    const encrypted = safeStorage.encryptString(token);
+    fs.writeFileSync(TOKEN_FILE, encrypted);
+  } else {
+    fs.writeFileSync(TOKEN_FILE, Buffer.from(token, "utf8"));
+  }
+  return true;
+});
+
+ipcMain.handle("auth:getToken", () => {
+  if (!fs.existsSync(TOKEN_FILE)) return null;
+  try {
+    const data = fs.readFileSync(TOKEN_FILE);
+    if (safeStorage.isEncryptionAvailable()) {
+      return safeStorage.decryptString(data);
+    }
+    return data.toString("utf8");
+  } catch {
+    return null;
+  }
+});
+
+ipcMain.handle("auth:clearToken", () => {
+  if (fs.existsSync(TOKEN_FILE)) {
+    fs.unlinkSync(TOKEN_FILE);
+  }
+  return true;
+});
+
+ipcMain.handle("app:navigate", (_event, pageFile) => {
+  if (!mainWindow || typeof pageFile !== "string") return false;
+  const safePage = path.basename(pageFile);
+  const targetPath = path.join(__dirname, "renderer/pages", safePage);
+  if (fs.existsSync(targetPath)) {
+    mainWindow.loadFile(targetPath);
+    return true;
+  }
+  return false;
+});
+
+ipcMain.handle("app:getVersion", () => app.getVersion());
+
+ipcMain.handle("app:installUpdate", () => {
+  autoUpdater.quitAndInstall();
+});
+
+// --- Auto Updater ---
+
+function setupAutoUpdater() {
+  if (!app.isPackaged) return;
+
+  autoUpdater.on("update-available", (info) => {
+    mainWindow?.webContents.send("update:status", { status: "available", version: info.version });
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
+    mainWindow?.webContents.send("update:status", { status: "downloaded", version: info.version });
+  });
+
+  autoUpdater.on("error", (err) => {
+    mainWindow?.webContents.send("update:status", { status: "error", message: err?.message || "Update error" });
+  });
+
+  autoUpdater.checkForUpdatesAndNotify();
+}
+
+// --- App Lifecycle ---
+
+app.whenReady().then(() => {
+  createWindow();
+  setupAutoUpdater();
+
+  app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
+  });
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
+});

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cab Drivers — Modern HRM</title>
+  <link rel="stylesheet" href="../css/output.css" />
+</head>
+<body>
+  <div id="app-root">
+    <div class="space-y-6">
+      <!-- Header -->
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <input id="cab-search" type="search" placeholder="Search drivers..." class="input-field w-64" />
+        <button id="btn-add-driver" type="button" class="btn-primary">+ Add Driver</button>
+      </div>
+
+      <!-- Drivers Table -->
+      <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-100 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <th class="px-6 py-3">Name</th>
+                <th class="px-4 py-3">Plate</th>
+                <th class="px-4 py-3">Phone</th>
+                <th class="px-6 py-3 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="cab-tbody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="4" class="px-6 py-8 text-center text-sm text-slate-400">Loading cab drivers...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Driver Modal -->
+  <div id="cab-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Add Cab Driver</h3>
+        <button type="button" id="cab-modal-close" class="text-lg text-slate-400 hover:text-slate-600">&times;</button>
+      </div>
+      <form id="cab-form" class="mt-4 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="cab-fname" class="mb-1 block text-xs font-semibold text-slate-700">First Name</label>
+            <input id="cab-fname" type="text" required class="input-field" />
+          </div>
+          <div>
+            <label for="cab-lname" class="mb-1 block text-xs font-semibold text-slate-700">Last Name</label>
+            <input id="cab-lname" type="text" required class="input-field" />
+          </div>
+        </div>
+        <div>
+          <label for="cab-plate" class="mb-1 block text-xs font-semibold text-slate-700">Vehicle Plate</label>
+          <input id="cab-plate" type="text" required class="input-field" placeholder="e.g. DL01AB1234" />
+        </div>
+        <div>
+          <label for="cab-phone" class="mb-1 block text-xs font-semibold text-slate-700">Phone</label>
+          <input id="cab-phone" type="text" required class="input-field" placeholder="Phone number" />
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" id="cab-cancel" class="btn-secondary">Cancel</button>
+          <button type="submit" id="cab-submit" class="btn-primary">Save Driver</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+  <script src="../js/utils/ui.js"></script>
+  <script src="../js/services/api.js"></script>
+  <script src="../js/services/auth.js"></script>
+  <script src="../js/utils/layout.js"></script>
+  <script src="../js/pages/cab.js"></script>
+</body>
+</html>

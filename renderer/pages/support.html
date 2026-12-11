@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Support — Modern HRM</title>
+  <link rel="stylesheet" href="../css/output.css" />
+</head>
+<body>
+  <div id="app-root">
+    <div class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">My Support Tickets</h2>
+          <p class="text-xs text-slate-500">Raise IT or workplace support requests</p>
+        </div>
+        <button id="btn-raise-ticket" type="button" class="btn-primary">+ Raise Ticket</button>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-100 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <th class="px-6 py-3">Title</th>
+                <th class="px-4 py-3">Category</th>
+                <th class="px-4 py-3">Urgency</th>
+                <th class="px-4 py-3">Description</th>
+                <th class="px-6 py-3 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="support-tbody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="5" class="px-6 py-8 text-center text-sm text-slate-400">Loading tickets...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Raise Ticket Modal -->
+  <div id="ticket-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Raise Support Ticket</h3>
+        <button type="button" id="ticket-modal-close" class="text-lg text-slate-400 hover:text-slate-600">&times;</button>
+      </div>
+      <form id="ticket-form" class="mt-4 space-y-4">
+        <div>
+          <label for="ticket-email" class="mb-1 block text-xs font-semibold text-slate-700">Email</label>
+          <input id="ticket-email" type="email" required class="input-field" />
+        </div>
+        <div>
+          <label for="ticket-title" class="mb-1 block text-xs font-semibold text-slate-700">Title</label>
+          <input id="ticket-title" type="text" required class="input-field" placeholder="Brief summary of the issue" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="ticket-category" class="mb-1 block text-xs font-semibold text-slate-700">Category</label>
+            <select id="ticket-category" required class="input-field">
+              <option value="Hardware">Hardware</option>
+              <option value="Software">Software</option>
+              <option value="Network">Network</option>
+              <option value="Access">Access</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="ticket-urgency" class="mb-1 block text-xs font-semibold text-slate-700">Urgency</label>
+            <select id="ticket-urgency" required class="input-field">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="ticket-desc" class="mb-1 block text-xs font-semibold text-slate-700">Description</label>
+          <textarea id="ticket-desc" rows="3" required class="input-field" placeholder="Describe the issue in detail..."></textarea>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" id="ticket-cancel" class="btn-secondary">Cancel</button>
+          <button type="submit" id="ticket-submit" class="btn-primary">Submit Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+  <script src="../js/utils/ui.js"></script>
+  <script src="../js/services/api.js"></script>
+  <script src="../js/services/auth.js"></script>
+  <script src="../js/utils/layout.js"></script>
+  <script src="../js/pages/support.js"></script>
+</body>
+</html>
