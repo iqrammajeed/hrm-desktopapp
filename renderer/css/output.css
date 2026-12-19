@@ -3268,6 +3268,10 @@ h1, h2, h3, h4{
   padding: 2rem;
 }
 
+.p-2{
+  padding: 0.5rem;
+}
+
 .px-1{
   padding-left: 0.25rem;
   padding-right: 0.25rem;
@@ -3639,6 +3643,14 @@ h1, h2, h3, h4{
 
 .tracking-wider{
   letter-spacing: 0.05em;
+}
+
+.tracking-widest{
+  letter-spacing: 0.1em;
+}
+
+.tracking-\[0\.4em\]{
+  letter-spacing: 0.4em;
 }
 
 .text-amber-200{
@@ -6125,6 +6137,10 @@ h1, h2, h3, h4{
 
 .hover\:opacity-100:hover{
   opacity: 1;
+}
+
+.hover\:opacity-95:hover{
+  opacity: 0.95;
 }
 
 .hover\:shadow-lg:hover{

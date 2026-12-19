@@ -97,6 +97,9 @@ $(async function () {
   }
 
   let lastPasswordUpdatedText = "Not recorded";
+  let realTwoFactorEnabled = false;
+  let pending2faSecret = "";
+  let pending2faUrl = "";
 
   function formatPwdDate(raw) {
     if (!raw) return "Not recorded";
@@ -109,8 +112,16 @@ $(async function () {
     try {
       const res = await window.Api.get("/Account-Dashboard", null, { suppressErrorToast: true });
       const ts = res?.employeeData?.lastPasswordUpdatedAt;
+      realTwoFactorEnabled = !!res?.employeeData?.twoFactorEnabled;
       lastPasswordUpdatedText = formatPwdDate(ts);
       $("#st-last-pwd-updated").text(`Last password updated: ${lastPasswordUpdatedText}`);
+      $("#st-2fa-label").text(realTwoFactorEnabled ? "Enabled" : "Disabled");
+      $("#st-2fa-track")
+        .toggleClass("bg-emerald-500", realTwoFactorEnabled)
+        .toggleClass("bg-slate-300 dark:bg-slate-600", !realTwoFactorEnabled);
+      $("#st-2fa-knob")
+        .toggleClass("translate-x-3.5", realTwoFactorEnabled)
+        .toggleClass("translate-x-0.5", !realTwoFactorEnabled);
     } catch {
       // Keep fallback text silently
     }
@@ -175,9 +186,9 @@ $(async function () {
               <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Extra verification code required on new sign-ins.</p>
             </div>
             <button id="st-2fa-toggle" type="button" class="mt-4 inline-flex w-fit items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800">
-              <span id="st-2fa-label">${prefs.twoFactor ? "Enabled" : "Disabled"}</span>
-              <span id="st-2fa-track" class="relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${prefs.twoFactor ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"}">
-                <span id="st-2fa-knob" class="inline-block h-3 w-3 rounded-full bg-white shadow transition-transform ${prefs.twoFactor ? "translate-x-3.5" : "translate-x-0.5"}"></span>
+              <span id="st-2fa-label">${realTwoFactorEnabled ? "Enabled" : "Disabled"}</span>
+              <span id="st-2fa-track" class="relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${realTwoFactorEnabled ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"}">
+                <span id="st-2fa-knob" class="inline-block h-3 w-3 rounded-full bg-white shadow transition-transform ${realTwoFactorEnabled ? "translate-x-3.5" : "translate-x-0.5"}"></span>
               </span>
             </button>
           </div>
@@ -198,6 +209,9 @@ $(async function () {
             </div>
           </div>
         </div>
+
+        <!-- Authenticator App 2FA Setup / Disable Panel -->
+        <div id="st-2fa-panel" class="glass-card hidden rounded-[24px] p-6"></div>
 
         <!-- Privacy Policy Card -->
         <div class="glass-card rounded-[24px] p-5">
@@ -527,10 +541,88 @@ $(async function () {
     }
   });
 
-  $(document).on("click", "#st-2fa-toggle", function () {
-    prefs.twoFactor = !prefs.twoFactor;
-    savePrefs();
-    openSection("security");
+  $(document).on("click", "#st-2fa-toggle", async function () {
+    const $panel = $("#st-2fa-panel");
+    if (realTwoFactorEnabled) {
+      $panel.removeClass("hidden").html(`
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Disable Two-Factor Authentication</h3>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Enter your current password to turn off authenticator verification.</p>
+        <form id="st-2fa-disable-form" class="mt-4 flex flex-wrap items-center gap-3">
+          <input id="st-2fa-disable-pwd" type="password" required placeholder="Current password" class="input-field max-w-xs" />
+          <button type="submit" class="btn-danger text-xs">Disable 2FA</button>
+          <button type="button" id="st-2fa-cancel" class="btn-secondary text-xs">Cancel</button>
+        </form>
+      `);
+      return;
+    }
+
+    try {
+      const res = await window.Api.post("/Account-2FA-Setup", {}, { showLoader: true, loaderText: "Generating key..." });
+      pending2faSecret = res.secret;
+      pending2faUrl = res.otpauthUrl;
+      const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(pending2faUrl)}`;
+
+      $panel.removeClass("hidden").html(`
+        <div class="flex flex-wrap items-start gap-6">
+          <div class="shrink-0 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+            <img src="${qrSrc}" alt="Authenticator QR Code" class="h-44 w-44 rounded-xl" />
+          </div>
+          <div class="min-w-[240px] flex-1 space-y-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Set Up Authenticator App</h3>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Scan this QR code with Google Authenticator, Authy, or Microsoft Authenticator, or enter the key manually:</p>
+            </div>
+            <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+              <code class="font-mono text-xs font-bold tracking-wider text-indigo-700 dark:text-indigo-300">${pending2faSecret}</code>
+              <button type="button" id="st-2fa-copy-key" class="ml-auto text-[11px] font-bold text-indigo-600 hover:underline">Copy</button>
+            </div>
+            <form id="st-2fa-verify-form" class="flex flex-wrap items-center gap-2.5">
+              <input id="st-2fa-code" type="text" inputmode="numeric" maxlength="6" required placeholder="6-digit code" class="input-field tabular-nums w-36 text-center font-bold tracking-widest" />
+              <button type="submit" class="btn-primary text-xs">Verify &amp; Enable</button>
+              <button type="button" id="st-2fa-cancel" class="btn-secondary text-xs">Cancel</button>
+            </form>
+          </div>
+        </div>
+      `);
+    } catch {
+      // Error toast already shown by Api
+    }
+  });
+
+  $(document).on("click", "#st-2fa-cancel", () => $("#st-2fa-panel").addClass("hidden").empty());
+  $(document).on("click", "#st-2fa-copy-key", async () => {
+    try {
+      await navigator.clipboard.writeText(pending2faSecret);
+      window.UI.toast("Setup key copied!", "success");
+    } catch {
+      window.UI.toast("Copy failed.", "warning");
+    }
+  });
+
+  $(document).on("submit", "#st-2fa-verify-form", async function (e) {
+    e.preventDefault();
+    const code = $("#st-2fa-code").val().trim();
+    try {
+      const res = await window.Api.post("/Account-2FA-Verify", { code }, { showLoader: true, loaderText: "Verifying code..." });
+      realTwoFactorEnabled = true;
+      window.UI.toast(res?.message || "2FA enabled!", "success");
+      openSection("security");
+    } catch {
+      // Error toast already shown
+    }
+  });
+
+  $(document).on("submit", "#st-2fa-disable-form", async function (e) {
+    e.preventDefault();
+    const password = $("#st-2fa-disable-pwd").val();
+    try {
+      const res = await window.Api.post("/Account-2FA-Disable", { password }, { showLoader: true, loaderText: "Disabling 2FA..." });
+      realTwoFactorEnabled = false;
+      window.UI.toast(res?.message || "2FA disabled.", "info");
+      openSection("security");
+    } catch {
+      // Error toast already shown
+    }
   });
   $(document).on("click", ".st-remask-btn", function () { prefs.remaskSec = $(this).data("remask"); savePrefs(); openSection("security"); });
   $(document).on("click", ".st-logout-btn", function () { prefs.autoLogoutMin = $(this).data("logout"); savePrefs(); openSection("security"); });

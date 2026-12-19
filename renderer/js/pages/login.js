@@ -155,7 +155,16 @@ $(async function () {
     $("#login-arrow").addClass("hidden");
     $("#login-btn-text").text("Signing in...");
     try {
-      await window.Auth.login({ email, pwd, role: "employee" });
+      const res = await window.Api.post("/Unified-Login", { form: { email, pwd, role: "employee" } }, { skipAuthRedirect: true, suppressErrorToast: true });
+      if (res?.requiresTwoFactor && res?.tempToken) {
+        saveEmail(email);
+        showTwoFactorStep(res.tempToken);
+        return;
+      }
+      if (res?.user) {
+        await window.electronAPI.saveToken("cookie-session");
+        localStorage.setItem("hrm_user", JSON.stringify(res.user));
+      }
       saveEmail(email);
       window.UI.toast("Signed in successfully!", "success");
       await window.electronAPI.navigate("dashboard.html");
@@ -168,4 +177,49 @@ $(async function () {
       $("#login-btn-text").text("Sign In");
     }
   });
+
+  function showTwoFactorStep(tempToken) {
+    $form.addClass("hidden");
+    if ($("#login-2fa-form").length === 0) {
+      $form.after(`
+        <form id="login-2fa-form" class="mt-6 space-y-4">
+          <div class="rounded-2xl border border-indigo-200/70 bg-indigo-50/70 p-4 text-center">
+            <p class="text-sm font-bold text-slate-900">Two-Step Verification</p>
+            <p class="mt-1 text-xs text-slate-500">Enter the 6-digit code from your authenticator app.</p>
+          </div>
+          <div id="login-2fa-error" class="hidden rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600"></div>
+          <input id="login-2fa-code" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" placeholder="000000" class="tabular-nums block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-2xl font-extrabold tracking-[0.4em] text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+          <button id="login-2fa-submit" type="submit" class="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-95">Verify &amp; Sign In</button>
+          <button id="login-2fa-back" type="button" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">&larr; Back to login</button>
+        </form>
+      `);
+
+      $("#login-2fa-back").on("click", () => {
+        $("#login-2fa-form").remove();
+        $form.removeClass("hidden");
+        $("#password").val("").focus();
+      });
+
+      $("#login-2fa-form").on("submit", async function (e) {
+        e.preventDefault();
+        const code = $("#login-2fa-code").val().trim();
+        const $err = $("#login-2fa-error").addClass("hidden").text("");
+        const $btn = $("#login-2fa-submit").prop("disabled", true).text("Verifying...");
+        try {
+          const vRes = await window.Api.post("/Unified-Login-Verify2FA", { tempToken, code }, { skipAuthRedirect: true, suppressErrorToast: true });
+          if (vRes?.user) {
+            await window.electronAPI.saveToken("cookie-session");
+            localStorage.setItem("hrm_user", JSON.stringify(vRes.user));
+          }
+          window.UI.toast("Signed in successfully!", "success");
+          await window.electronAPI.navigate("dashboard.html");
+        } catch (err) {
+          $err.text(err?.message || "Invalid verification code.").removeClass("hidden");
+        } finally {
+          $btn.prop("disabled", false).text("Verify & Sign In");
+        }
+      });
+    }
+    $("#login-2fa-code").val("").focus();
+  }
 });
