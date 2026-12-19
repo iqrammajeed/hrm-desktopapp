@@ -6,9 +6,7 @@
   <title>Sign In — Modern HRM</title>
   <link rel="stylesheet" href="../css/output.css" />
   <style>
-    :root {
-      --loop: 14s;
-    }
+    :root { --loop: 14s; }
 
     .brand-grid {
       background-image:
@@ -16,7 +14,6 @@
         linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
       background-size: 36px 36px;
     }
-
     .glass-card {
       background: rgba(255, 255, 255, 0.1);
       backdrop-filter: blur(12px);
@@ -24,406 +21,173 @@
       border: 1px solid rgba(255, 255, 255, 0.18);
     }
 
-    /* Pause animations when tab is hidden */
-    .scene-paused .anim,
-    .scene-paused .anim * {
-      animation-play-state: paused !important;
-    }
+    /* Pause everything when the window/tab is hidden (toggled by jQuery below) */
+    #brand-panel.scene-paused * { animation-play-state: paused !important; }
 
-    /* 1. Door swings open (0-2s) & closes at loop end (13-14s) */
-    #door-panel-anim {
-      transform-origin: 30px 212px;
-      animation: doorSwing var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    @keyframes doorSwing {
-      0% { transform: scaleX(1); }
-      8%, 86% { transform: scaleX(0.18); }
-      95%, 100% { transform: scaleX(1); }
-    }
+    /* =====================================================================
+       ANIMATION TIMELINE  (one master loop = var(--loop), all in sync)
+         0 - 5%   door opens, light spills in
+         6 - 27%  person walks in, "Good morning!", clock spins to 9:00
+         33 - 40% chair pulls out, person sits, coffee + bag placed
+         46 - 70% screen wakes, email typed, password typed, Sign In clicked
+         72 - 90% dashboard builds, session badge + toast + floating icons
+         90 - 97% door closes, scene fades, loop restarts
+       Tweak --loop to speed up / slow down the whole story.
+       ===================================================================== */
 
-    /* Door light beam spilling across floor */
-    #door-light {
-      animation: doorLight var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    @keyframes doorLight {
-      0%, 95%, 100% { opacity: 0; }
-      10%, 84% { opacity: 0.4; }
-    }
+    /* parallax wrappers (transform set by jQuery on mouse move) */
+    .px-back, .px-front { transition: transform .35s ease-out; }
 
-    /* 2. Walking person arrival & crossing (0-5s) then fade at sit-down */
-    #person-walker-anim {
-      animation: walkerMove var(--loop) cubic-bezier(0.42, 0, 0.58, 1) infinite;
-    }
-    @keyframes walkerMove {
-      0% { transform: translateX(-70px); opacity: 0; }
-      7% { transform: translateX(0px); opacity: 1; }
-      35% { transform: translateX(282px); opacity: 1; }
-      40%, 100% { transform: translateX(292px); opacity: 0; }
-    }
+    /* loop reset fade */
+    #scene-fade { animation: kf-fade var(--loop) linear infinite; }
 
-    #walker-body {
-      animation: walkBob 0.5s linear infinite;
-    }
-    @keyframes walkBob {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-5px); }
-    }
+    /* door */
+    #door-panel { transform-box: fill-box; transform-origin: 0% 50%; animation: kf-door var(--loop) cubic-bezier(.4,0,.2,1) infinite; }
+    #door-glow  { animation: kf-doorglow var(--loop) ease-in-out infinite; }
+    #door-spill { animation: kf-doorspill var(--loop) ease-in-out infinite; }
 
-    #walker-shadow {
-      transform-origin: 71px 134px;
-      animation: shadowPulse 0.5s linear infinite;
-    }
-    @keyframes shadowPulse {
-      0%, 100% { transform: scaleX(1); opacity: 0.35; }
-      50% { transform: scaleX(0.82); opacity: 0.22; }
-    }
+    /* walker */
+    #walker-x      { animation: kf-walkx var(--loop) linear infinite; }
+    #walker-crouch { transform-box: fill-box; transform-origin: 50% 100%; animation: kf-crouch var(--loop) ease-in-out infinite; }
+    #w-bob   { animation: kf-bob var(--loop) linear infinite; }
+    #w-legF  { transform-origin: 0px -54px; animation: kf-legF var(--loop) linear infinite; }
+    #w-legB  { transform-origin: 0px -54px; animation: kf-legB var(--loop) linear infinite; }
+    #w-armB  { transform-origin: 0px -92px; animation: kf-armB var(--loop) linear infinite; }
+    #bubble  { transform-box: fill-box; transform-origin: 15% 100%; animation: kf-bubble var(--loop) cubic-bezier(.34,1.56,.64,1) infinite; }
 
-    #walker-leg-l {
-      transform-origin: 63px 84px;
-      animation: legSwingL 0.5s linear infinite;
-    }
-    #walker-leg-r {
-      transform-origin: 77px 84px;
-      animation: legSwingR 0.5s linear infinite;
-    }
-    @keyframes legSwingL {
-      0%, 100% { transform: rotate(-22deg); }
-      50% { transform: rotate(22deg); }
-    }
-    @keyframes legSwingR {
-      0%, 100% { transform: rotate(22deg); }
-      50% { transform: rotate(-22deg); }
-    }
+    /* clock */
+    #clock-min  { transform-origin: 0 0; animation: kf-cmin var(--loop) cubic-bezier(.4,0,.2,1) infinite; }
+    #clock-hour { transform-origin: 0 0; animation: kf-chour var(--loop) cubic-bezier(.4,0,.2,1) infinite; }
 
-    #walker-arm-l {
-      transform-origin: 50px 42px;
-      animation: armSwingL 0.5s linear infinite;
-    }
-    #walker-arm-r {
-      transform-origin: 86px 42px;
-      animation: armSwingR 0.5s linear infinite;
-    }
-    @keyframes armSwingL {
-      0%, 100% { transform: rotate(18deg); }
-      50% { transform: rotate(-16deg); }
-    }
-    @keyframes armSwingR {
-      0%, 100% { transform: rotate(-10deg); }
-      50% { transform: rotate(8deg); }
-    }
+    /* chair + seated person */
+    #chair-slide { animation: kf-chair var(--loop) cubic-bezier(.4,0,.2,1) infinite; }
+    #seated      { animation: kf-seated var(--loop) cubic-bezier(.4,0,.2,1) infinite; }
+    #seat-lean   { transform-origin: 366px 284px; animation: kf-lean var(--loop) ease-in-out infinite; }
+    #seat-tap    { transform-origin: 393px 268px; animation: kf-tap var(--loop) ease-in-out infinite; }
+    #mug, #bag   { animation: kf-place var(--loop) cubic-bezier(.34,1.56,.64,1) infinite; }
+    #kb-glow     { animation: kf-kb var(--loop) linear infinite; }
 
-    /* Speech bubble: "Good morning!" (2-4.8s) */
-    #speech-bubble-anim {
-      transform-origin: 0px 26px;
-      animation: speechPop var(--loop) cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
-    }
-    @keyframes speechPop {
-      0%, 15% { opacity: 0; transform: scale(0.4) translateY(8px); }
-      20%, 33% { opacity: 1; transform: scale(1) translateY(0); }
-      37%, 100% { opacity: 0; transform: scale(0.75) translateY(-6px); }
-    }
+    /* monitor */
+    #screen-locked { animation: kf-locked var(--loop) ease-in-out infinite; }
+    #screen-login  { animation: kf-login var(--loop) ease-in-out infinite; }
+    #screen-dash   { animation: kf-dash var(--loop) ease-in-out infinite; }
+    #email-bar     { transform-box: fill-box; transform-origin: 0% 50%; animation: kf-email var(--loop) steps(10, end) infinite; }
+    #caret-move    { animation: kf-caret var(--loop) steps(10, end) infinite; }
+    #caret         { animation: caretBlink .7s step-end infinite; }
+    #dot0 { animation: kf-dot0 var(--loop) linear infinite; }
+    #dot1 { animation: kf-dot1 var(--loop) linear infinite; }
+    #dot2 { animation: kf-dot2 var(--loop) linear infinite; }
+    #dot3 { animation: kf-dot3 var(--loop) linear infinite; }
+    #dot4 { animation: kf-dot4 var(--loop) linear infinite; }
+    #dot5 { animation: kf-dot5 var(--loop) linear infinite; }
+    #cursor-ptr    { animation: kf-cursor var(--loop) cubic-bezier(.4,0,.2,1) infinite; }
+    #btn-wrap      { transform-box: fill-box; transform-origin: 50% 50%; animation: kf-btn var(--loop) ease-in-out infinite; }
+    #btn-ok        { animation: kf-btnok var(--loop) ease-in-out infinite; }
+    .dbar          { transform-box: fill-box; transform-origin: 50% 100%; }
+    #bar0 { animation: kf-bar0 var(--loop) cubic-bezier(.34,1.56,.64,1) infinite; }
+    #bar1 { animation: kf-bar1 var(--loop) cubic-bezier(.34,1.56,.64,1) infinite; }
+    #bar2 { animation: kf-bar2 var(--loop) cubic-bezier(.34,1.56,.64,1) infinite; }
+    #bar3 { animation: kf-bar3 var(--loop) cubic-bezier(.34,1.56,.64,1) infinite; }
+    #dash-line { stroke-dasharray: 120; stroke-dashoffset: 120; animation: kf-line var(--loop) ease-in-out infinite; }
+    #screen-glow { animation: kf-sglow var(--loop) ease-in-out infinite; }
+    #lamp-cone, #lamp-halo { animation: kf-lamp var(--loop) ease-in-out infinite; }
 
-    /* Clock hands spin to 9:00 AM */
-    #clock-minute {
-      transform-origin: 0px 0px;
-      animation: clockMin var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    #clock-hour {
-      transform-origin: 0px 0px;
-      animation: clockHour var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    @keyframes clockMin {
-      0%, 12% { transform: rotate(-240deg); }
-      34%, 100% { transform: rotate(0deg); }
-    }
-    @keyframes clockHour {
-      0%, 12% { transform: rotate(-30deg); }
-      34%, 100% { transform: rotate(0deg); }
-    }
+    /* celebration */
+    #badge { transform-box: fill-box; transform-origin: 50% 50%; animation: kf-badge var(--loop) cubic-bezier(.34,1.56,.64,1) infinite; }
+    #attendance-toast { animation: kf-toast var(--loop) cubic-bezier(.22,1,.36,1) infinite; }
+    .fi, .sp { transform-box: fill-box; transform-origin: 50% 50%; }
+    #fi0 { animation: kf-fi0 var(--loop) ease-out infinite; }
+    #fi1 { animation: kf-fi1 var(--loop) ease-out infinite; }
+    #fi2 { animation: kf-fi2 var(--loop) ease-out infinite; }
+    #sp0 { animation: kf-sp0 var(--loop) ease-out infinite; }
+    #sp1 { animation: kf-sp1 var(--loop) ease-out infinite; }
+    #sp2 { animation: kf-sp2 var(--loop) ease-out infinite; }
+    #sp3 { animation: kf-sp3 var(--loop) ease-out infinite; }
+    #session-dot { transform-box: fill-box; transform-origin: 50% 50%; animation: dotPulse 1.2s ease-in-out infinite; }
 
-    /* 3. Chair slides back, person sits down, chair slides in (5-14s) */
-    #chair-anim {
-      animation: chairSlide var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    @keyframes chairSlide {
-      0%, 33% { transform: translateX(0px); }
-      39% { transform: translateX(-16px); }
-      46%, 88% { transform: translateX(0px); }
-      95%, 100% { transform: translateX(0px); }
-    }
-
-    #person-seated-anim {
-      animation: seatedFade var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    @keyframes seatedFade {
-      0%, 36% { opacity: 0; transform: translateY(-14px); }
-      44%, 89% { opacity: 1; transform: translateY(0); }
-      95%, 100% { opacity: 0; transform: translateY(0); }
-    }
-
-    #desk-coffee-anim {
-      animation: itemPlace var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    #floor-bag-anim {
-      animation: itemPlace var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    @keyframes itemPlace {
-      0%, 37% { opacity: 0; transform: translateY(-8px); }
-      43%, 89% { opacity: 1; transform: translateY(0); }
-      95%, 100% { opacity: 0; }
-    }
-
-    /* Coffee steam */
-    #coffee-steam path {
-      animation: steamRise 2.2s ease-in-out infinite;
-    }
-    #coffee-steam path:nth-child(2) {
-      animation-delay: 0.75s;
-    }
-    @keyframes steamRise {
-      0% { opacity: 0; transform: translateY(4px); }
-      40% { opacity: 0.75; }
-      100% { opacity: 0; transform: translateY(-12px); }
-    }
-
-    /* Seated typing arms & subtle lean-in */
-    #seated-arm {
-      transform-origin: 24px 43px;
-      animation: typingArm var(--loop) ease-in-out infinite;
-    }
-    @keyframes typingArm {
-      0%, 48%, 73%, 100% { transform: rotate(0deg); }
-      51%, 55%, 59%, 63%, 67% { transform: rotate(-6deg); }
-      53%, 57%, 61%, 65%, 69% { transform: rotate(3deg); }
-    }
-
-    /* Keyboard key flicker during typing */
-    #keyboard-glow {
-      animation: keyFlicker var(--loop) ease-in-out infinite;
-    }
-    @keyframes keyFlicker {
-      0%, 48%, 72%, 100% { opacity: 0.25; }
-      52%, 56%, 60%, 64%, 68% { opacity: 0.95; }
-      54%, 58%, 62%, 66%, 70% { opacity: 0.4; }
-    }
-
-    /* 4. Monitor login screen (7-10s) */
-    #screen-locked {
-      animation: screenLocked var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    @keyframes screenLocked {
-      0%, 46% { opacity: 1; }
-      50%, 92% { opacity: 0; }
-      97%, 100% { opacity: 1; }
-    }
-
-    #screen-login {
-      animation: screenLogin var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    @keyframes screenLogin {
-      0%, 47% { opacity: 0; }
-      50%, 69% { opacity: 1; }
-      72%, 100% { opacity: 0; }
-    }
-
-    #email-text-bar {
-      transform-origin: 15px 15.5px;
-      animation: typeEmail var(--loop) steps(12, end) infinite;
-    }
-    @keyframes typeEmail {
-      0%, 50% { transform: scaleX(0); }
-      58%, 71% { transform: scaleX(1); }
-      72%, 100% { transform: scaleX(0); }
-    }
-
-    .pwd-dot {
-      animation: pwdDot var(--loop) ease-out infinite;
-    }
-    .pwd-dot-1 { animation-delay: 0s; }
-    .pwd-dot-2 { animation-delay: 0.2s; }
-    .pwd-dot-3 { animation-delay: 0.4s; }
-    .pwd-dot-4 { animation-delay: 0.6s; }
-    @keyframes pwdDot {
-      0%, 58% { opacity: 0; }
-      60%, 70% { opacity: 1; }
-      72%, 100% { opacity: 0; }
-    }
-
-    #login-cursor {
-      animation: cursorBlink 0.65s step-end infinite;
-    }
-    @keyframes cursorBlink {
-      0%, 50% { opacity: 1; }
-      51%, 100% { opacity: 0; }
-    }
-
-    #mini-login-btn {
-      transform-origin: 38px 40.5px;
-      animation: btnPress var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    @keyframes btnPress {
-      0%, 65%, 70%, 100% { transform: scale(1); }
-      67% { transform: scale(0.9); }
-    }
-
-    /* 5. Monitor dashboard + animated bars + chart draw (10-14s) */
-    #screen-dashboard {
-      animation: screenDash var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    @keyframes screenDash {
-      0%, 70% { opacity: 0; }
-      74%, 91% { opacity: 1; }
-      96%, 100% { opacity: 0; }
-    }
-
-    #dash-line {
-      stroke-dasharray: 120;
-      stroke-dashoffset: 120;
-      animation: drawLine var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    @keyframes drawLine {
-      0%, 72% { stroke-dashoffset: 120; }
-      83%, 93% { stroke-dashoffset: 0; }
-      100% { stroke-dashoffset: 120; }
-    }
-
-    .dash-bar {
-      transform-box: fill-box;
-      transform-origin: bottom center;
-      animation: barGrow var(--loop) cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
-    }
-    .dash-bar-2 { animation-delay: 0.1s; }
-    .dash-bar-3 { animation-delay: 0.2s; }
-    @keyframes barGrow {
-      0%, 72% { transform: scaleY(0); }
-      80%, 92% { transform: scaleY(1); }
-      97%, 100% { transform: scaleY(0); }
-    }
-
-    #dash-check-anim {
-      transform-origin: 0px 0px;
-      animation: checkPop var(--loop) cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
-    }
-    @keyframes checkPop {
-      0%, 70% { opacity: 0; transform: scale(0.2); }
-      75%, 91% { opacity: 1; transform: scale(1); }
-      96%, 100% { opacity: 0; transform: scale(0.5); }
-    }
-
-    /* Floating Session Started badge */
-    #session-badge-anim {
-      animation: badgeFloat var(--loop) cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
-    }
-    @keyframes badgeFloat {
-      0%, 71% { opacity: 0; transform: translateY(16px) scale(0.9); }
-      76%, 90% { opacity: 1; transform: translateY(0) scale(1); }
-      95%, 100% { opacity: 0; transform: translateY(-10px) scale(0.95); }
-    }
-
-    #session-dot {
-      transform-origin: 13px 12px;
-      animation: dotPulse 1.2s ease-in-out infinite;
-    }
-    @keyframes dotPulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.45); opacity: 0.65; }
-    }
-
-    /* Top-right glassmorphism notification card */
-    #attendance-toast {
-      animation: toastSlide var(--loop) cubic-bezier(0.22, 1, 0.36, 1) infinite;
-    }
-    @keyframes toastSlide {
-      0%, 72% { opacity: 0; transform: translateX(28px); }
-      77%, 90% { opacity: 1; transform: translateX(0); }
-      95%, 100% { opacity: 0; transform: translateX(28px); }
-    }
-
-    /* Sparkles rising from monitor */
-    .sparkle {
-      animation: sparkleRise var(--loop) cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    .sparkle-2 { animation-delay: 0.15s; }
-    .sparkle-3 { animation-delay: 0.3s; }
-    @keyframes sparkleRise {
-      0%, 71% { opacity: 0; transform: translateY(12px) scale(0.5); }
-      78% { opacity: 1; transform: translateY(-12px) scale(1.1); }
-      86%, 100% { opacity: 0; transform: translateY(-30px) scale(0.5); }
-    }
-
-    /* Desk lamp warm glow */
-    #lamp-glow {
-      animation: lampGlow var(--loop) ease-in-out infinite;
-    }
-    @keyframes lampGlow {
-      0%, 44% { opacity: 0.12; }
-      52%, 89% { opacity: 0.72; }
-      95%, 100% { opacity: 0.12; }
-    }
-
-    /* Sun subtle drift across window */
-    #window-sun {
-      animation: sunRise var(--loop) ease-in-out infinite;
-    }
-    @keyframes sunRise {
-      0%, 100% { transform: translateY(8px); }
-      50% { transform: translateY(-8px); }
-    }
-
-    /* Floating dust particles in light beam */
-    .dust {
-      animation: dustFloat 6s ease-in-out infinite;
-    }
+    /* ambient (always running) */
+    #window-sun   { animation: sunDrift var(--loop) ease-in-out infinite; }
+    #window-warm  { animation: morningWarm var(--loop) ease-in-out infinite; }
+    #cloud-1 { animation: cloudDrift 16s ease-in-out infinite; }
+    #cloud-2 { animation: cloudDrift 22s ease-in-out infinite reverse; }
+    #plant-leaves { transform-origin: 292px 276px; animation: plantSway 4s ease-in-out infinite; }
+    #steam path { animation: steamRise 2.2s ease-in-out infinite; }
+    #steam path:nth-child(2) { animation-delay: .8s; }
+    .dust   { animation: dustFloat 6s ease-in-out infinite; }
     .dust-2 { animation-delay: 1.5s; animation-duration: 7.5s; }
-    .dust-3 { animation-delay: 3s; animation-duration: 5.5s; }
-    @keyframes dustFloat {
-      0%, 100% { transform: translate(0, 0); opacity: 0.2; }
-      50% { transform: translate(8px, -16px); opacity: 0.7; }
-    }
+    .dust-3 { animation-delay: 3s;   animation-duration: 5.5s; }
 
-    /* Ambient clouds & plant sway */
-    #cloud-1 {
-      animation: cloudDrift 16s linear infinite;
-    }
-    #cloud-2 {
-      animation: cloudDrift 22s linear infinite reverse;
-    }
-    @keyframes cloudDrift {
-      0% { transform: translateX(-20px); }
-      50% { transform: translateX(24px); }
-      100% { transform: translateX(-20px); }
-    }
+    @keyframes caretBlink { 0%,50% { opacity: 1; } 51%,100% { opacity: 0; } }
+    @keyframes dotPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .6; } }
+    @keyframes sunDrift { 0%,100% { transform: translateY(10px); } 50% { transform: translateY(-10px); } }
+    @keyframes morningWarm { 0%,100% { opacity: .28; } 50% { opacity: 0; } }
+    @keyframes cloudDrift { 0%,100% { transform: translateX(-20px); } 50% { transform: translateX(26px); } }
+    @keyframes plantSway { 0%,100% { transform: rotate(-2.5deg); } 50% { transform: rotate(3deg); } }
+    @keyframes steamRise { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: .8; } 100% { opacity: 0; transform: translateY(-12px); } }
+    @keyframes dustFloat { 0%,100% { transform: translate(0,0); opacity: .15; } 50% { transform: translate(8px,-16px); opacity: .75; } }
 
-    #plant-leaves {
-      transform-origin: 18px 18px;
-      animation: plantSway 4s ease-in-out infinite;
-    }
-    @keyframes plantSway {
-      0%, 100% { transform: rotate(-3deg); }
-      50% { transform: rotate(3.5deg); }
-    }
+    @keyframes kf-fade{0%{opacity:1}2.5%{opacity:0}94%{opacity:0}97%{opacity:1}100%{opacity:1}}
+@keyframes kf-door{0%{transform:scaleX(1)}1%{transform:scaleX(1)}5.5%{transform:scaleX(.2)}90%{transform:scaleX(.2)}94.5%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes kf-doorglow{0%{opacity:0}1%{opacity:0}5.5%{opacity:1}90%{opacity:1}94.5%{opacity:0}100%{opacity:0}}
+@keyframes kf-doorspill{0%{opacity:0}1%{opacity:0}5.5%{opacity:.55}90%{opacity:.55}94.5%{opacity:0}100%{opacity:0}}
+@keyframes kf-walkx{0%{transform:translateX(62px);opacity:0}4%{transform:translateX(62px);opacity:0}6.5%{transform:translateX(80px);opacity:1}27.5%{transform:translateX(362px);opacity:1}37.8%{transform:translateX(362px);opacity:1}38.8%{transform:translateX(362px);opacity:0}100%{transform:translateX(362px);opacity:0}}
+@keyframes kf-legF{0%{transform:rotate(0deg)}6.5%{transform:rotate(0deg)}9.12%{transform:rotate(22deg)}11.75%{transform:rotate(-22deg)}14.38%{transform:rotate(22deg)}17%{transform:rotate(-22deg)}19.62%{transform:rotate(22deg)}22.25%{transform:rotate(-22deg)}24.88%{transform:rotate(22deg)}27.5%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
+@keyframes kf-legB{0%{transform:rotate(0deg)}6.5%{transform:rotate(0deg)}9.12%{transform:rotate(-22deg)}11.75%{transform:rotate(22deg)}14.38%{transform:rotate(-22deg)}17%{transform:rotate(22deg)}19.62%{transform:rotate(-22deg)}22.25%{transform:rotate(22deg)}24.88%{transform:rotate(-22deg)}27.5%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
+@keyframes kf-armB{0%{transform:rotate(0deg)}6.5%{transform:rotate(0deg)}9.12%{transform:rotate(13.2deg)}11.75%{transform:rotate(-13.2deg)}14.38%{transform:rotate(13.2deg)}17%{transform:rotate(-13.2deg)}19.62%{transform:rotate(13.2deg)}22.25%{transform:rotate(-13.2deg)}24.88%{transform:rotate(13.2deg)}27.5%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
+@keyframes kf-bob{0%{transform:translateY(0)}6.5%{transform:translateY(0px)}7.81%{transform:translateY(-3.5px)}9.12%{transform:translateY(0px)}10.44%{transform:translateY(-3.5px)}11.75%{transform:translateY(0px)}13.06%{transform:translateY(-3.5px)}14.38%{transform:translateY(0px)}15.69%{transform:translateY(-3.5px)}17%{transform:translateY(0px)}18.31%{transform:translateY(-3.5px)}19.62%{transform:translateY(0px)}20.94%{transform:translateY(-3.5px)}22.25%{transform:translateY(0px)}23.56%{transform:translateY(-3.5px)}24.88%{transform:translateY(0px)}26.19%{transform:translateY(-3.5px)}27.5%{transform:translateY(0px)}100%{transform:translateY(0)}}
+@keyframes kf-crouch{0%{transform:scaleY(1)}36.2%{transform:scaleY(1)}37.9%{transform:scaleY(.86)}100%{transform:scaleY(.86)}}
+@keyframes kf-bubble{0%{opacity:0;transform:scale(.3)}11%{opacity:0;transform:scale(.3)}13%{opacity:1;transform:scale(1)}24%{opacity:1;transform:scale(1)}26%{opacity:0;transform:scale(.8)}100%{opacity:0;transform:scale(.8)}}
+@keyframes kf-cmin{0%{transform:rotate(-240deg)}10%{transform:rotate(-240deg)}30%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
+@keyframes kf-chour{0%{transform:rotate(-30deg)}10%{transform:rotate(-30deg)}30%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
+@keyframes kf-chair{0%{transform:translateX(0)}33%{transform:translateX(0)}36%{transform:translateX(-16px)}39.5%{transform:translateX(-16px)}43.5%{transform:translateX(0)}100%{transform:translateX(0)}}
+@keyframes kf-seated{0%{opacity:0;transform:translateY(-12px)}37.8%{opacity:0;transform:translateY(-12px)}39.5%{opacity:1;transform:translateY(0)}95%{opacity:1;transform:translateY(0)}97%{opacity:0;transform:translateY(0)}100%{opacity:0;transform:translateY(0)}}
+@keyframes kf-lean{0%{transform:rotate(0deg)}45%{transform:rotate(0deg)}47%{transform:rotate(5deg)}92%{transform:rotate(5deg)}96%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
+@keyframes kf-tap{0%{transform:rotate(0deg)}47%{transform:rotate(0deg)}47.45%{transform:rotate(-3deg)}47.9%{transform:rotate(0.5deg)}48.35%{transform:rotate(-3deg)}48.8%{transform:rotate(0.5deg)}49.25%{transform:rotate(-3deg)}49.7%{transform:rotate(0.5deg)}50.15%{transform:rotate(-3deg)}50.6%{transform:rotate(0.5deg)}51.05%{transform:rotate(-3deg)}51.5%{transform:rotate(0.5deg)}51.95%{transform:rotate(-3deg)}52.4%{transform:rotate(0.5deg)}52.85%{transform:rotate(-3deg)}53.3%{transform:rotate(0.5deg)}53.75%{transform:rotate(-3deg)}54.2%{transform:rotate(0.5deg)}54.65%{transform:rotate(-3deg)}55.1%{transform:rotate(0.5deg)}55.55%{transform:rotate(-3deg)}56%{transform:rotate(0.5deg)}56.45%{transform:rotate(-3deg)}56.9%{transform:rotate(0.5deg)}57.35%{transform:rotate(-3deg)}57.8%{transform:rotate(0.5deg)}58.25%{transform:rotate(-3deg)}58.7%{transform:rotate(0.5deg)}59.15%{transform:rotate(-3deg)}59.6%{transform:rotate(0.5deg)}60.05%{transform:rotate(-3deg)}60.5%{transform:rotate(0.5deg)}60.95%{transform:rotate(-3deg)}61.4%{transform:rotate(0.5deg)}61.85%{transform:rotate(-3deg)}62.3%{transform:rotate(0.5deg)}62.75%{transform:rotate(-3deg)}63.2%{transform:rotate(0.5deg)}63.65%{transform:rotate(-3deg)}64.1%{transform:rotate(0.5deg)}64.55%{transform:rotate(-3deg)}65%{transform:rotate(0.5deg)}65.45%{transform:rotate(-3deg)}65.9%{transform:rotate(0.5deg)}66.35%{transform:rotate(-3deg)}66.8%{transform:rotate(0.5deg)}67.25%{transform:rotate(-3deg)}67.7%{transform:rotate(0.5deg)}68.15%{transform:rotate(-3deg)}68.6%{transform:rotate(0.5deg)}69.05%{transform:rotate(-3deg)}69.5%{transform:rotate(0.5deg)}69.95%{transform:rotate(-3deg)}70.4%{transform:rotate(0.5deg)}70.85%{transform:rotate(-3deg)}71.3%{transform:rotate(0.5deg)}71.75%{transform:rotate(-3deg)}72.2%{transform:rotate(0.5deg)}72.65%{transform:rotate(-3deg)}73.1%{transform:rotate(0.5deg)}73.55%{transform:rotate(-3deg)}74%{transform:rotate(0.5deg)}74.45%{transform:rotate(-3deg)}74.9%{transform:rotate(0.5deg)}75.35%{transform:rotate(-3deg)}75.8%{transform:rotate(0.5deg)}76.25%{transform:rotate(-3deg)}76.7%{transform:rotate(0.5deg)}77.15%{transform:rotate(-3deg)}77.6%{transform:rotate(0.5deg)}78.05%{transform:rotate(-3deg)}78.5%{transform:rotate(0.5deg)}78.95%{transform:rotate(-3deg)}79.4%{transform:rotate(0.5deg)}79.85%{transform:rotate(-3deg)}80.3%{transform:rotate(0.5deg)}80.75%{transform:rotate(-3deg)}81.2%{transform:rotate(0.5deg)}81.65%{transform:rotate(-3deg)}82.1%{transform:rotate(0.5deg)}82.55%{transform:rotate(-3deg)}83%{transform:rotate(0.5deg)}83.45%{transform:rotate(-3deg)}83.9%{transform:rotate(0.5deg)}84.35%{transform:rotate(-3deg)}84.8%{transform:rotate(0.5deg)}85.25%{transform:rotate(-3deg)}85.7%{transform:rotate(0.5deg)}86.15%{transform:rotate(-3deg)}86.6%{transform:rotate(0.5deg)}87.05%{transform:rotate(-3deg)}87.5%{transform:rotate(0.5deg)}87.95%{transform:rotate(-3deg)}88.4%{transform:rotate(0.5deg)}88.85%{transform:rotate(-3deg)}89.3%{transform:rotate(0.5deg)}89.75%{transform:rotate(-3deg)}90.2%{transform:rotate(0.5deg)}90.65%{transform:rotate(-3deg)}91.1%{transform:rotate(0.5deg)}91.55%{transform:rotate(-3deg)}92%{transform:rotate(0.5deg)}93%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
+@keyframes kf-kb{0%{opacity:.15}47%{opacity:.15}47.45%{opacity:.95}47.9%{opacity:.3}48.35%{opacity:.95}48.8%{opacity:.3}49.25%{opacity:.95}49.7%{opacity:.3}50.15%{opacity:.95}50.6%{opacity:.3}51.05%{opacity:.95}51.5%{opacity:.3}51.95%{opacity:.95}52.4%{opacity:.3}52.85%{opacity:.95}53.3%{opacity:.3}53.75%{opacity:.95}54.2%{opacity:.3}54.65%{opacity:.95}55.1%{opacity:.3}55.55%{opacity:.95}56%{opacity:.3}56.45%{opacity:.95}56.9%{opacity:.3}57.35%{opacity:.95}57.8%{opacity:.3}58.25%{opacity:.95}58.7%{opacity:.3}59.15%{opacity:.95}59.6%{opacity:.3}60.05%{opacity:.95}60.5%{opacity:.3}60.95%{opacity:.95}61.4%{opacity:.3}61.85%{opacity:.95}62.3%{opacity:.3}62.75%{opacity:.95}63.2%{opacity:.3}63.65%{opacity:.95}64.1%{opacity:.3}64.55%{opacity:.95}65%{opacity:.3}65.45%{opacity:.95}65.9%{opacity:.3}66.35%{opacity:.95}66.8%{opacity:.3}67.25%{opacity:.95}67.7%{opacity:.3}68.15%{opacity:.95}68.6%{opacity:.3}69.05%{opacity:.95}69.5%{opacity:.3}69.95%{opacity:.95}70.4%{opacity:.3}70.85%{opacity:.95}71.3%{opacity:.3}71.75%{opacity:.95}72.2%{opacity:.3}72.65%{opacity:.95}73.1%{opacity:.3}73.55%{opacity:.95}74%{opacity:.3}74.45%{opacity:.95}74.9%{opacity:.3}75.35%{opacity:.95}75.8%{opacity:.3}76.25%{opacity:.95}76.7%{opacity:.3}77.15%{opacity:.95}77.6%{opacity:.3}78.05%{opacity:.95}78.5%{opacity:.3}78.95%{opacity:.95}79.4%{opacity:.3}79.85%{opacity:.95}80.3%{opacity:.3}80.75%{opacity:.95}81.2%{opacity:.3}81.65%{opacity:.95}82.1%{opacity:.3}82.55%{opacity:.95}83%{opacity:.3}83.45%{opacity:.95}83.9%{opacity:.3}84.35%{opacity:.95}84.8%{opacity:.3}85.25%{opacity:.95}85.7%{opacity:.3}86.15%{opacity:.95}86.6%{opacity:.3}87.05%{opacity:.95}87.5%{opacity:.3}87.95%{opacity:.95}88.4%{opacity:.3}88.85%{opacity:.95}89.3%{opacity:.3}89.75%{opacity:.95}90.2%{opacity:.3}90.65%{opacity:.95}91.1%{opacity:.3}91.55%{opacity:.95}92%{opacity:.3}93%{opacity:.15}100%{opacity:.15}}
+@keyframes kf-place{0%{opacity:0;transform:translateY(-10px)}38.5%{opacity:0;transform:translateY(-10px)}40.5%{opacity:1;transform:translateY(0)}95%{opacity:1;transform:translateY(0)}97%{opacity:0;transform:translateY(0)}100%{opacity:0;transform:translateY(0)}}
+@keyframes kf-locked{0%{opacity:1}44%{opacity:1}46%{opacity:0}95%{opacity:0}97%{opacity:1}100%{opacity:1}}
+@keyframes kf-login{0%{opacity:0}44.5%{opacity:0}46.5%{opacity:1}70%{opacity:1}71.5%{opacity:0}100%{opacity:0}}
+@keyframes kf-dash{0%{opacity:0}70.5%{opacity:0}72%{opacity:1}95%{opacity:1}97%{opacity:0}100%{opacity:0}}
+@keyframes kf-email{0%{transform:scaleX(0)}48.5%{transform:scaleX(0)}55%{transform:scaleX(1)}71.5%{transform:scaleX(1)}72%{transform:scaleX(0)}100%{transform:scaleX(0)}}
+@keyframes kf-caret{0%{transform:translateX(0)}48.5%{transform:translateX(0)}55%{transform:translateX(30px)}71.5%{transform:translateX(30px)}72%{transform:translateX(0)}100%{transform:translateX(0)}}
+@keyframes kf-dot0{0%{opacity:0}56%{opacity:0}56.3%{opacity:1}71.5%{opacity:1}72%{opacity:0}100%{opacity:0}}
+@keyframes kf-dot1{0%{opacity:0}56.9%{opacity:0}57.2%{opacity:1}71.5%{opacity:1}72%{opacity:0}100%{opacity:0}}
+@keyframes kf-dot2{0%{opacity:0}57.8%{opacity:0}58.1%{opacity:1}71.5%{opacity:1}72%{opacity:0}100%{opacity:0}}
+@keyframes kf-dot3{0%{opacity:0}58.7%{opacity:0}59%{opacity:1}71.5%{opacity:1}72%{opacity:0}100%{opacity:0}}
+@keyframes kf-dot4{0%{opacity:0}59.6%{opacity:0}59.9%{opacity:1}71.5%{opacity:1}72%{opacity:0}100%{opacity:0}}
+@keyframes kf-dot5{0%{opacity:0}60.5%{opacity:0}60.8%{opacity:1}71.5%{opacity:1}72%{opacity:0}100%{opacity:0}}
+@keyframes kf-cursor{0%{opacity:0;transform:translate(58px,14px)}61%{opacity:0;transform:translate(58px,14px)}62%{opacity:1;transform:translate(58px,16px)}65%{opacity:1;transform:translate(40px,38px)}71%{opacity:1;transform:translate(40px,38px)}71.6%{opacity:0;transform:translate(40px,38px)}100%{opacity:0;transform:translate(40px,38px)}}
+@keyframes kf-btn{0%{transform:scale(1)}64.8%{transform:scale(1)}65.4%{transform:scale(.93)}66.2%{transform:scale(1)}100%{transform:scale(1)}}
+@keyframes kf-btnok{0%{opacity:0}66%{opacity:0}67.5%{opacity:1}71.5%{opacity:1}72%{opacity:0}100%{opacity:0}}
+@keyframes kf-bar0{0%{transform:scaleY(0)}72%{transform:scaleY(0)}75%{transform:scaleY(1)}95%{transform:scaleY(1)}97%{transform:scaleY(0)}100%{transform:scaleY(0)}}
+@keyframes kf-bar1{0%{transform:scaleY(0)}72.8%{transform:scaleY(0)}75.8%{transform:scaleY(1)}95%{transform:scaleY(1)}97%{transform:scaleY(0)}100%{transform:scaleY(0)}}
+@keyframes kf-bar2{0%{transform:scaleY(0)}73.6%{transform:scaleY(0)}76.6%{transform:scaleY(1)}95%{transform:scaleY(1)}97%{transform:scaleY(0)}100%{transform:scaleY(0)}}
+@keyframes kf-bar3{0%{transform:scaleY(0)}74.4%{transform:scaleY(0)}77.4%{transform:scaleY(1)}95%{transform:scaleY(1)}97%{transform:scaleY(0)}100%{transform:scaleY(0)}}
+@keyframes kf-line{0%{stroke-dashoffset:120}73%{stroke-dashoffset:120}81%{stroke-dashoffset:0}95%{stroke-dashoffset:0}97%{stroke-dashoffset:120}100%{stroke-dashoffset:120}}
+@keyframes kf-sglow{0%{opacity:.12}46%{opacity:.12}48%{opacity:.45}71%{opacity:.45}73%{opacity:.85}95%{opacity:.85}97%{opacity:.12}100%{opacity:.12}}
+@keyframes kf-lamp{0%{opacity:.1}38%{opacity:.1}46%{opacity:.8}95%{opacity:.8}97%{opacity:.1}100%{opacity:.1}}
+@keyframes kf-badge{0%{opacity:0;transform:translateY(14px) scale(.9)}74%{opacity:0;transform:translateY(14px) scale(.9)}76%{opacity:1;transform:translateY(0) scale(1)}89%{opacity:1;transform:translateY(0) scale(1)}91%{opacity:0;transform:translateY(-10px) scale(.95)}100%{opacity:0;transform:translateY(-10px) scale(.95)}}
+@keyframes kf-toast{0%{opacity:0;transform:translateX(28px)}74%{opacity:0;transform:translateX(28px)}76.5%{opacity:1;transform:translateX(0)}90%{opacity:1;transform:translateX(0)}93%{opacity:0;transform:translateX(28px)}100%{opacity:0;transform:translateX(28px)}}
+@keyframes kf-fi0{0%{opacity:0;transform:translateY(8px) scale(.5)}75%{opacity:0;transform:translateY(8px) scale(.5)}77%{opacity:1;transform:translateY(-14px) scale(1)}81.5%{opacity:0;transform:translateY(-44px) scale(.8)}100%{opacity:0;transform:translateY(-44px) scale(.8)}}
+@keyframes kf-fi1{0%{opacity:0;transform:translateY(8px) scale(.5)}77%{opacity:0;transform:translateY(8px) scale(.5)}79%{opacity:1;transform:translateY(-14px) scale(1)}83.5%{opacity:0;transform:translateY(-44px) scale(.8)}100%{opacity:0;transform:translateY(-44px) scale(.8)}}
+@keyframes kf-fi2{0%{opacity:0;transform:translateY(8px) scale(.5)}79%{opacity:0;transform:translateY(8px) scale(.5)}81%{opacity:1;transform:translateY(-14px) scale(1)}85.5%{opacity:0;transform:translateY(-44px) scale(.8)}100%{opacity:0;transform:translateY(-44px) scale(.8)}}
+@keyframes kf-sp0{0%{opacity:0;transform:translateY(6px) scale(.4)}76%{opacity:0;transform:translateY(6px) scale(.4)}77.8%{opacity:1;transform:translateY(-16px) scale(1)}81.5%{opacity:0;transform:translateY(-40px) scale(.4)}100%{opacity:0;transform:translateY(-40px) scale(.4)}}
+@keyframes kf-sp1{0%{opacity:0;transform:translateY(6px) scale(.4)}77.4%{opacity:0;transform:translateY(6px) scale(.4)}79.2%{opacity:1;transform:translateY(-16px) scale(1)}82.9%{opacity:0;transform:translateY(-40px) scale(.4)}100%{opacity:0;transform:translateY(-40px) scale(.4)}}
+@keyframes kf-sp2{0%{opacity:0;transform:translateY(6px) scale(.4)}78.8%{opacity:0;transform:translateY(6px) scale(.4)}80.6%{opacity:1;transform:translateY(-16px) scale(1)}84.3%{opacity:0;transform:translateY(-40px) scale(.4)}100%{opacity:0;transform:translateY(-40px) scale(.4)}}
+@keyframes kf-sp3{0%{opacity:0;transform:translateY(6px) scale(.4)}80.2%{opacity:0;transform:translateY(6px) scale(.4)}82%{opacity:1;transform:translateY(-16px) scale(1)}85.7%{opacity:0;transform:translateY(-40px) scale(.4)}100%{opacity:0;transform:translateY(-40px) scale(.4)}}
 
-    /* Reduced motion: show crisp static final working frame */
-    @media (prefers-reduced-motion: reduce) {
-      #door-panel-anim, #door-light, #person-walker-anim, #walker-body,
-      #walker-shadow, #walker-leg-l, #walker-leg-r, #walker-arm-l, #walker-arm-r,
-      #speech-bubble-anim, #clock-minute, #clock-hour, #chair-anim,
-      #person-seated-anim, #desk-coffee-anim, #floor-bag-anim,
-      #coffee-steam path, #seated-arm, #keyboard-glow, #screen-locked,
-      #screen-login, #email-text-bar, .pwd-dot, #login-cursor,
-      #mini-login-btn, #screen-dashboard, #dash-line, .dash-bar,
-      #dash-check-anim, #session-badge-anim, #session-dot,
-      #attendance-toast, .sparkle, #lamp-glow, #window-sun,
-      .dust, #cloud-1, #cloud-2, #plant-leaves {
-        animation: none !important;
-      }
-      #person-walker-anim, #speech-bubble-anim, #screen-login, #screen-locked { opacity: 0 !important; }
-      #person-seated-anim, #desk-coffee-anim, #floor-bag-anim, #screen-dashboard,
-      #dash-check-anim, #session-badge-anim, #attendance-toast { opacity: 1 !important; transform: none !important; }
-      #dash-line { stroke-dashoffset: 0 !important; }
-      .dash-bar { transform: scaleY(1) !important; }
-      #lamp-glow { opacity: 0.65 !important; }
-    }
+
+    /* Optional static frame: add class "static-scene" to <html> to freeze the scene
+       (person at desk, session active). Not tied to the OS animation setting. */
+    html.static-scene #brand-panel * { animation: none !important; transition: none !important; }
+    html.static-scene #walker-x, html.static-scene #bubble, html.static-scene #scene-fade,
+    html.static-scene #screen-locked, html.static-scene #screen-login, html.static-scene #door-glow,
+    html.static-scene #door-spill, html.static-scene .fi, html.static-scene .sp { opacity: 0 !important; }
+    html.static-scene #seated, html.static-scene #mug, html.static-scene #bag, html.static-scene #screen-dash,
+    html.static-scene #badge, html.static-scene #attendance-toast { opacity: 1 !important; transform: none !important; }
+    html.static-scene #dash-line { stroke-dashoffset: 0 !important; }
+    html.static-scene #lamp-cone, html.static-scene #lamp-halo, html.static-scene #screen-glow { opacity: .8 !important; }
+    html.static-scene #clock-min, html.static-scene #clock-hour { transform: none !important; }
   </style>
 </head>
 <body class="min-h-screen bg-white text-ink">
@@ -556,7 +320,7 @@
           <img src="../../assets/logo.png" alt="Voctrum" class="h-7 w-auto object-contain" />
         </div>
 
-        <div id="attendance-toast" class="anim glass-card flex items-center gap-2.5 rounded-xl px-3.5 py-2 shadow-lg">
+        <div id="attendance-toast" class="glass-card flex items-center gap-2.5 rounded-xl px-3.5 py-2 shadow-lg">
           <span class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/25 text-emerald-300 text-xs font-bold">✓</span>
           <div>
             <p class="text-[11px] font-semibold text-white">Attendance marked</p>
@@ -566,270 +330,376 @@
       </div>
 
       <!-- Center: Animated SVG Office Story -->
-      <div class="anim relative z-10 my-6 flex flex-1 items-center justify-center">
+      <div class="relative z-10 my-6 flex flex-1 items-center justify-center">
         <div id="scene-parallax" class="w-full max-w-[600px] overflow-hidden rounded-3xl border border-white/15 bg-[#15203B]/80 shadow-2xl">
-          <svg id="office-scene" viewBox="0 0 640 380" class="block h-auto w-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated office arrival and login scene">
+          <svg id="office-scene" viewBox="0 0 640 380" class="block h-auto w-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated scene: an employee arrives at the office, sits at his desk, signs in and starts his work session">
             <defs>
               <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#1E2B4E" />
-                <stop offset="100%" stop-color="#182340" />
+                <stop offset="0%" stop-color="#202F57" />
+                <stop offset="100%" stop-color="#17223F" />
+              </linearGradient>
+              <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#141E38" />
+                <stop offset="100%" stop-color="#0B1222" />
               </linearGradient>
               <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#312E81" />
-                <stop offset="100%" stop-color="#6366F1" />
+                <stop offset="0%" stop-color="#3B3A9E" />
+                <stop offset="100%" stop-color="#7C83FF" />
+              </linearGradient>
+              <linearGradient id="beamGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
               </linearGradient>
               <linearGradient id="lampGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.55" />
+                <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.6" />
                 <stop offset="100%" stop-color="#FBBF24" stop-opacity="0" />
               </linearGradient>
               <linearGradient id="doorLightGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.5" />
+                <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.7" />
                 <stop offset="100%" stop-color="#FDE68A" stop-opacity="0" />
               </linearGradient>
+              <linearGradient id="corridorGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FDE68A" />
+                <stop offset="100%" stop-color="#F59E0B" />
+              </linearGradient>
+              <radialGradient id="screenGlowGrad" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0%" stop-color="#818CF8" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#818CF8" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="haloGrad" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.7" />
+                <stop offset="100%" stop-color="#FBBF24" stop-opacity="0" />
+              </radialGradient>
+              <clipPath id="winClip"><rect x="170" y="55" width="230" height="145" rx="10" /></clipPath>
             </defs>
 
-            <!-- Back Wall & Floor -->
-            <rect x="0" y="0" width="640" height="310" fill="url(#wallGrad)" />
-            <rect x="0" y="310" width="640" height="70" fill="#10182B" />
-            <line x1="0" y1="310" x2="640" y2="310" stroke="#2D3C63" stroke-width="2" />
+            <!-- ============ BACK LAYER ============ -->
+            <g class="px-back">
+              <!-- Wall + floor -->
+              <rect x="-20" y="-20" width="680" height="330" fill="url(#wallGrad)" />
+              <rect x="-20" y="310" width="680" height="100" fill="url(#floorGrad)" />
+              <line x1="-20" y1="310" x2="660" y2="310" stroke="#2D3C63" stroke-width="2" />
+              <rect x="300" y="322" width="360" height="34" rx="10" fill="#1E2B4E" opacity="0.55" />
 
-            <!-- Large Window with City Skyline & Moving Clouds -->
-            <g id="window-layer">
-              <rect x="170" y="55" width="230" height="145" rx="12" fill="url(#skyGrad)" stroke="#334168" stroke-width="6" />
-              <!-- Sun -->
-              <g id="window-sun">
-                <circle cx="348" cy="95" r="18" fill="#FDE68A" opacity="0.9" />
-              </g>
-              <!-- Clouds -->
-              <g id="cloud-1" opacity="0.5">
-                <rect x="195" y="82" width="44" height="12" rx="6" fill="#FFFFFF" />
-                <circle cx="212" cy="80" r="9" fill="#FFFFFF" />
-              </g>
-              <g id="cloud-2" opacity="0.35">
-                <rect x="290" y="106" width="52" height="11" rx="5.5" fill="#FFFFFF" />
-                <circle cx="315" cy="103" r="8" fill="#FFFFFF" />
-              </g>
-              <!-- Skyline Silhouette -->
-              <rect x="176" y="148" width="26" height="46" fill="#1E294A" />
-              <rect x="206" y="130" width="32" height="64" fill="#1A2442" />
-              <rect x="242" y="156" width="28" height="38" fill="#1E294A" />
-              <rect x="274" y="122" width="36" height="72" fill="#16203B" />
-              <rect x="314" y="140" width="30" height="54" fill="#1E294A" />
-              <rect x="348" y="132" width="46" height="62" fill="#1A2442" />
-              <!-- Window Mullions -->
-              <line x1="285" y1="55" x2="285" y2="200" stroke="#334168" stroke-width="4" />
-              <line x1="170" y1="128" x2="400" y2="128" stroke="#334168" stroke-width="4" />
-            </g>
-
-            <!-- Wall Clock -->
-            <g id="wall-clock" transform="translate(465, 92)">
-              <circle cx="0" cy="0" r="24" fill="#FFFFFF" opacity="0.95" />
-              <circle cx="0" cy="0" r="20" fill="#F8FAFC" />
-              <line id="clock-hour" x1="0" y1="0" x2="-9" y2="0" stroke="#1B2540" stroke-width="3" stroke-linecap="round" />
-              <line id="clock-minute" x1="0" y1="0" x2="0" y2="-13" stroke="#6366F1" stroke-width="2.2" stroke-linecap="round" />
-              <circle cx="0" cy="0" r="2.5" fill="#1B2540" />
-            </g>
-
-            <!-- Bookshelf -->
-            <g id="bookshelf" transform="translate(155, 222)">
-              <rect x="0" y="0" width="90" height="8" rx="2" fill="#2A395F" />
-              <rect x="10" y="-26" width="10" height="26" rx="2" fill="#6366F1" />
-              <rect x="22" y="-32" width="12" height="32" rx="2" fill="#3B82F6" />
-              <rect x="36" y="-22" width="10" height="22" rx="2" fill="#F59E0B" />
-              <rect x="50" y="-28" width="12" height="28" rx="2" fill="#10B981" />
-              <rect x="65" y="-20" width="11" height="20" rx="2" fill="#818CF8" />
-            </g>
-
-            <!-- Potted Plant -->
-            <g id="plant" transform="translate(278, 256)">
-              <g id="plant-leaves">
-                <path d="M18 14 C8 -10, -6 -2, 8 18 Z" fill="#10B981" />
-                <path d="M18 14 C16 -18, 28 -18, 24 14 Z" fill="#34D399" />
-                <path d="M18 14 C34 -6, 44 2, 26 18 Z" fill="#059669" />
-              </g>
-              <polygon points="8,18 30,18 26,54 12,54" fill="#D97706" rx="3" />
-              <rect x="6" y="15" width="26" height="6" rx="2" fill="#F59E0B" />
-            </g>
-
-            <!-- Door (Left Edge) -->
-            <g id="door">
-              <rect x="26" y="110" width="76" height="200" rx="6" fill="#0F172A" />
-              <polygon id="door-light" points="102,110 220,310 102,310" fill="url(#doorLightGrad)" opacity="0" />
-              <!-- Ambient dust particles in door light -->
-              <circle class="dust" cx="122" cy="180" r="2" fill="#FDE68A" />
-              <circle class="dust dust-2" cx="148" cy="230" r="1.5" fill="#FFFFFF" />
-              <circle class="dust dust-3" cx="132" cy="265" r="2" fill="#FDE68A" />
-              <g id="door-panel-anim">
-                <rect x="30" y="114" width="68" height="196" rx="4" fill="#334155" />
-                <circle cx="84" cy="215" r="3.5" fill="#FBBF24" />
-              </g>
-            </g>
-
-            <!-- Desk & Chair (Right Side) -->
-            <g id="desk-group" transform="translate(360, 210)">
-              <!-- Office Chair (slides back & in) -->
-              <g id="chair-anim">
-                <rect x="22" y="34" width="12" height="44" rx="5" fill="#475569" />
-                <rect x="22" y="72" width="44" height="10" rx="4" fill="#334155" />
-                <rect x="42" y="82" width="5" height="16" fill="#64748B" />
-                <line x1="28" y1="98" x2="60" y2="98" stroke="#64748B" stroke-width="4" stroke-linecap="round" />
-              </g>
-
-              <!-- Desk Surface & Legs -->
-              <rect x="68" y="36" width="180" height="12" rx="4" fill="#CBD5E1" />
-              <rect x="80" y="48" width="10" height="52" rx="2" fill="#475569" />
-              <rect x="226" y="48" width="10" height="52" rx="2" fill="#475569" />
-
-              <!-- Keyboard with subtle typing glow -->
-              <rect id="keyboard-glow" x="116" y="32" width="38" height="4" rx="1.5" fill="#818CF8" opacity="0.25" />
-
-              <!-- Desk Lamp & Warm Glow -->
-              <polygon id="lamp-glow" points="215,-2 175,36 250,36" fill="url(#lampGrad)" opacity="0.2" />
-              <rect x="218" y="30" width="22" height="6" rx="2" fill="#64748B" />
-              <path d="M229 30 L236 6 L216 -4" stroke="#94A3B8" stroke-width="3.5" fill="none" stroke-linecap="round" />
-              <path d="M206 -8 L224 0 L214 8 L198 0 Z" fill="#F59E0B" />
-
-              <!-- Coffee Mug + Steam (wrapper positions, inner animates) -->
-              <g id="desk-coffee" transform="translate(94, 18)">
-                <g id="desk-coffee-anim" opacity="0">
-                  <g id="coffee-steam" stroke="#E2E8F0" stroke-width="1.5" fill="none" stroke-linecap="round">
-                    <path d="M6 -2 C4 -7, 8 -10, 6 -15" />
-                    <path d="M12 -2 C10 -7, 14 -10, 12 -15" />
+              <!-- Window -->
+              <g>
+                <rect x="170" y="55" width="230" height="145" rx="10" fill="url(#skyGrad)" />
+                <g clip-path="url(#winClip)">
+                  <g id="window-sun"><circle cx="352" cy="96" r="18" fill="#FDE68A" /><circle cx="352" cy="96" r="28" fill="#FDE68A" opacity="0.18" /></g>
+                  <g id="cloud-1" opacity="0.6"><rect x="195" y="84" width="46" height="12" rx="6" fill="#FFF" /><circle cx="214" cy="82" r="9" fill="#FFF" /></g>
+                  <g id="cloud-2" opacity="0.4"><rect x="290" y="108" width="52" height="11" rx="5.5" fill="#FFF" /><circle cx="316" cy="105" r="8" fill="#FFF" /></g>
+                  <rect x="176" y="150" width="26" height="50" fill="#1E294A" />
+                  <rect x="206" y="130" width="32" height="70" fill="#1A2442" />
+                  <rect x="242" y="158" width="28" height="42" fill="#1E294A" />
+                  <rect x="274" y="122" width="36" height="78" fill="#16203B" />
+                  <rect x="314" y="142" width="30" height="58" fill="#1E294A" />
+                  <rect x="348" y="134" width="50" height="66" fill="#1A2442" />
+                  <g fill="#FDE68A" opacity="0.55">
+                    <rect x="282" y="132" width="4" height="4" /><rect x="296" y="144" width="4" height="4" />
+                    <rect x="214" y="142" width="4" height="4" /><rect x="224" y="158" width="4" height="4" />
+                    <rect x="358" y="148" width="4" height="4" /><rect x="374" y="162" width="4" height="4" />
                   </g>
-                  <rect x="0" y="0" width="16" height="18" rx="3" fill="#F8FAFC" />
-                  <path d="M16 4 C21 4, 21 13, 16 13" stroke="#F8FAFC" stroke-width="2.5" fill="none" />
+                  <rect id="window-warm" x="170" y="55" width="230" height="145" fill="#FBBF24" opacity="0.28" />
                 </g>
+                <rect x="170" y="55" width="230" height="145" rx="10" fill="none" stroke="#3A4A78" stroke-width="6" />
+                <line x1="285" y1="55" x2="285" y2="200" stroke="#3A4A78" stroke-width="4" />
+                <line x1="170" y1="128" x2="400" y2="128" stroke="#3A4A78" stroke-width="4" />
               </g>
 
-              <!-- Bag on floor beside desk -->
-              <g id="floor-bag" transform="translate(46, 78)">
-                <g id="floor-bag-anim" opacity="0">
-                  <rect x="0" y="0" width="28" height="22" rx="4" fill="#D97B34" />
-                  <path d="M8 0 C8 -7, 20 -7, 20 0" stroke="#F59E0B" stroke-width="2.5" fill="none" />
-                </g>
+              <!-- Window light beam + dust -->
+              <polygon points="186,200 384,200 470,372 250,372" fill="url(#beamGrad)" />
+              <circle class="dust" cx="280" cy="240" r="1.8" fill="#FFF" />
+              <circle class="dust dust-2" cx="330" cy="285" r="1.5" fill="#FDE68A" />
+              <circle class="dust dust-3" cx="300" cy="330" r="2" fill="#FFF" />
+
+              <!-- Poster by the door -->
+              <g>
+                <rect x="120" y="128" width="40" height="52" rx="4" fill="#E2E8F0" opacity="0.92" />
+                <rect x="126" y="134" width="28" height="5" rx="2" fill="#6366F1" />
+                <rect x="127" y="158" width="5" height="14" rx="1" fill="#818CF8" />
+                <rect x="135" y="150" width="5" height="22" rx="1" fill="#6366F1" />
+                <rect x="143" y="154" width="5" height="18" rx="1" fill="#10B981" />
               </g>
+
+              <!-- Wall clock -->
+              <g transform="translate(545,80)">
+                <circle cx="0" cy="0" r="24" fill="#334168" />
+                <circle cx="0" cy="0" r="20.5" fill="#F8FAFC" />
+                <g stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round">
+                  <line x1="0" y1="-18" x2="0" y2="-15" /><line x1="18" y1="0" x2="15" y2="0" />
+                  <line x1="0" y1="18" x2="0" y2="15" /><line x1="-18" y1="0" x2="-15" y2="0" />
+                </g>
+                <line id="clock-hour" x1="0" y1="0" x2="-9" y2="0" stroke="#1B2540" stroke-width="3" stroke-linecap="round" />
+                <line id="clock-min" x1="0" y1="0" x2="0" y2="-14" stroke="#6366F1" stroke-width="2.2" stroke-linecap="round" />
+                <circle cx="0" cy="0" r="2.5" fill="#1B2540" />
+              </g>
+
+              <!-- Wall shelf -->
+              <g transform="translate(408,124)">
+                <rect x="0" y="0" width="64" height="6" rx="2" fill="#2F3F6B" />
+                <rect x="6" y="-26" width="9" height="26" rx="2" fill="#6366F1" />
+                <rect x="17" y="-32" width="10" height="32" rx="2" fill="#3B82F6" />
+                <rect x="29" y="-22" width="9" height="22" rx="2" fill="#F59E0B" />
+                <rect x="40" y="-28" width="10" height="28" rx="2" fill="#10B981" />
+                <rect x="52" y="-18" width="8" height="18" rx="2" fill="#818CF8" />
+              </g>
+
+              <!-- Floor plant -->
+              <g>
+                <g id="plant-leaves">
+                  <path d="M292 276 C276 246, 262 256, 280 280 Z" fill="#10B981" />
+                  <path d="M292 276 C288 238, 304 238, 300 276 Z" fill="#34D399" />
+                  <path d="M292 276 C312 250, 324 258, 304 280 Z" fill="#059669" />
+                </g>
+                <polygon points="274,274 310,274 304,310 280,310" fill="#D97706" />
+                <rect x="271" y="271" width="42" height="7" rx="3" fill="#F59E0B" />
+              </g>
+            </g>
+
+            <!-- ============ FRONT LAYER ============ -->
+            <g class="px-front">
+              <!-- Door frame, glowing corridor, swinging panel -->
+              <rect x="24" y="108" width="80" height="204" rx="4" fill="#26345C" />
+              <rect x="28" y="112" width="72" height="198" fill="#0B1222" />
+              <rect id="door-glow" x="28" y="112" width="72" height="198" fill="url(#corridorGrad)" opacity="0.9" />
+              <g id="door-panel">
+                <rect x="30" y="114" width="64" height="196" rx="3" fill="#3B4A6B" />
+                <rect x="38" y="126" width="48" height="66" rx="3" fill="none" stroke="#2B3957" stroke-width="3" />
+                <rect x="38" y="204" width="48" height="90" rx="3" fill="none" stroke="#2B3957" stroke-width="3" />
+                <circle cx="86" cy="214" r="3.5" fill="#FBBF24" />
+              </g>
+              <polygon id="door-spill" points="100,312 290,318 345,372 88,372" fill="url(#doorLightGrad)" />
+
+              <!-- Desk -->
+              <rect x="438" y="260" width="8" height="50" fill="#475569" />
+              <rect x="606" y="260" width="8" height="50" fill="#475569" />
+              <rect x="548" y="261" width="58" height="49" rx="3" fill="#33425F" />
+              <rect x="554" y="268" width="46" height="16" rx="3" fill="#3D4D6E" />
+              <rect x="554" y="288" width="46" height="16" rx="3" fill="#3D4D6E" />
+              <rect x="572" y="274" width="10" height="3" rx="1.5" fill="#94A3B8" />
+              <rect x="572" y="294" width="10" height="3" rx="1.5" fill="#94A3B8" />
+              <rect x="390" y="250" width="240" height="11" rx="4" fill="#CBD5E1" />
+              <rect x="390" y="250" width="240" height="3" rx="1.5" fill="#E2E8F0" />
+
+              <!-- Keyboard + mouse -->
+              <rect x="420" y="245" width="48" height="5" rx="2" fill="#475569" />
+              <rect id="kb-glow" x="423" y="246" width="42" height="2" rx="1" fill="#A5B4FC" />
+              <ellipse cx="480" cy="248.5" rx="7" ry="2.5" fill="#64748B" />
 
               <!-- Monitor -->
-              <g id="monitor" transform="translate(122, -32)">
-                <rect x="28" y="54" width="16" height="14" fill="#64748B" />
-                <rect x="16" y="65" width="40" height="4" rx="2" fill="#94A3B8" />
-                <rect x="0" y="0" width="76" height="56" rx="6" fill="#0F172A" stroke="#475569" stroke-width="3" />
-
-                <!-- Locked Screen (0-7s) -->
+              <ellipse id="screen-glow" cx="537" cy="252" rx="62" ry="9" fill="url(#screenGlowGrad)" />
+              <rect x="531" y="238" width="12" height="11" fill="#64748B" />
+              <rect x="517" y="246" width="40" height="4" rx="2" fill="#94A3B8" />
+              <rect x="494" y="176" width="86" height="62" rx="7" fill="#0F172A" stroke="#475569" stroke-width="3" />
+              <g transform="translate(499,181)">
+                <!-- locked -->
                 <g id="screen-locked">
-                  <rect x="4" y="4" width="68" height="48" rx="3" fill="#0B1222" />
-                  <circle cx="38" cy="24" r="5" fill="#1E293B" />
-                  <rect x="33" y="25" width="10" height="8" rx="2" fill="#475569" />
-                  <path d="M35 25 V22 A3 3 0 0 1 41 22 V25" stroke="#64748B" stroke-width="1.5" fill="none" />
+                  <rect x="0" y="0" width="76" height="52" rx="3" fill="#0B1222" />
+                  <rect x="31" y="24" width="14" height="11" rx="2.5" fill="#64748B" />
+                  <path d="M33.5 24 V20 a4.5 4.5 0 0 1 9 0 V24" stroke="#94A3B8" stroke-width="1.8" fill="none" />
+                  <circle cx="38" cy="29.5" r="1.6" fill="#0B1222" />
                 </g>
-
-                <!-- Mini Login Screen (7-10s) -->
-                <g id="screen-login" opacity="0">
-                  <rect x="4" y="4" width="68" height="48" rx="3" fill="#FFFFFF" />
-                  <rect x="12" y="13" width="52" height="7" rx="2" fill="#E2E8F0" />
-                  <rect id="email-text-bar" x="15" y="15.5" width="28" height="2" rx="1" fill="#475569" />
-                  <rect id="login-cursor" x="45" y="14.5" width="1.2" height="4" fill="#4F46E5" />
-                  <rect x="12" y="24" width="52" height="7" rx="2" fill="#E2E8F0" />
-                  <circle class="pwd-dot pwd-dot-1" cx="17" cy="27.5" r="1.4" fill="#334155" />
-                  <circle class="pwd-dot pwd-dot-2" cx="22" cy="27.5" r="1.4" fill="#334155" />
-                  <circle class="pwd-dot pwd-dot-3" cx="27" cy="27.5" r="1.4" fill="#334155" />
-                  <circle class="pwd-dot pwd-dot-4" cx="32" cy="27.5" r="1.4" fill="#334155" />
-                  <rect id="mini-login-btn" x="18" y="36" width="40" height="9" rx="3" fill="#1B2540" />
+                <!-- login -->
+                <g id="screen-login">
+                  <rect x="0" y="0" width="76" height="52" rx="3" fill="#FFFFFF" />
+                  <rect x="28" y="4" width="20" height="4" rx="2" fill="#1B2540" />
+                  <rect x="10" y="13" width="56" height="8" rx="2" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.5" />
+                  <rect id="email-bar" x="13" y="16" width="30" height="2" rx="1" fill="#475569" />
+                  <g id="caret-move"><rect id="caret" x="13" y="15" width="1.2" height="4" fill="#4F46E5" /></g>
+                  <rect x="10" y="25" width="56" height="8" rx="2" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.5" />
+                  <circle id="dot0" cx="14" cy="29" r="1.3" fill="#334155" />
+                  <circle id="dot1" cx="19" cy="29" r="1.3" fill="#334155" />
+                  <circle id="dot2" cx="24" cy="29" r="1.3" fill="#334155" />
+                  <circle id="dot3" cx="29" cy="29" r="1.3" fill="#334155" />
+                  <circle id="dot4" cx="34" cy="29" r="1.3" fill="#334155" />
+                  <circle id="dot5" cx="39" cy="29" r="1.3" fill="#334155" />
+                  <g id="btn-wrap">
+                    <rect x="10" y="36" width="56" height="10" rx="3" fill="#1B2540" />
+                    <rect id="btn-ok" x="10" y="36" width="56" height="10" rx="3" fill="#10B981" />
+                    <path d="M34.5 41 L37 43.5 L42 38.5" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                  </g>
+                  <g id="cursor-ptr">
+                    <polygon points="0,0 0,9 2.4,7 4.2,11 6,10.2 4.2,6.3 7.4,6.3" fill="#FFFFFF" stroke="#0F172A" stroke-width="0.8" stroke-linejoin="round" />
+                  </g>
                 </g>
+                <!-- dashboard -->
+                <g id="screen-dash">
+                  <rect x="0" y="0" width="76" height="52" rx="3" fill="#F8FAFC" />
+                  <rect x="0" y="0" width="76" height="6" rx="3" fill="#1B2540" />
+                  <circle cx="5" cy="3" r="1.2" fill="#10B981" />
+                  <rect x="4" y="9" width="22" height="10" rx="2" fill="#EEF2FF" />
+                  <rect x="27" y="9" width="22" height="10" rx="2" fill="#ECFDF5" />
+                  <rect x="50" y="9" width="22" height="10" rx="2" fill="#FEF3C7" />
+                  <rect x="6" y="12" width="10" height="2" rx="1" fill="#818CF8" />
+                  <rect x="29" y="12" width="10" height="2" rx="1" fill="#34D399" />
+                  <rect x="52" y="12" width="10" height="2" rx="1" fill="#FBBF24" />
+                  <rect id="bar0" class="dbar" x="7"  y="34" width="5" height="10" rx="1" fill="#A5B4FC" />
+                  <rect id="bar1" class="dbar" x="15" y="28" width="5" height="16" rx="1" fill="#6366F1" />
+                  <rect id="bar2" class="dbar" x="23" y="31" width="5" height="13" rx="1" fill="#10B981" />
+                  <rect id="bar3" class="dbar" x="31" y="25" width="5" height="19" rx="1" fill="#4F46E5" />
+                  <line x1="5" y1="44.5" x2="38" y2="44.5" stroke="#CBD5E1" stroke-width="0.6" />
+                  <path id="dash-line" d="M42 42 L50 35 L57 38 L65 27 L71 24" fill="none" stroke="#4F46E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+              </g>
 
-                <!-- Mini Dashboard Screen (10-14s) -->
-                <g id="screen-dashboard" opacity="0">
-                  <rect x="4" y="4" width="68" height="48" rx="3" fill="#F8FAFC" />
-                  <rect x="8" y="8" width="16" height="10" rx="2" fill="#EEF2FF" />
-                  <rect x="28" y="8" width="16" height="10" rx="2" fill="#ECFDF5" />
-                  <rect x="48" y="8" width="16" height="10" rx="2" fill="#FEF3C7" />
-                  <!-- Animated Mini Bars -->
-                  <rect class="dash-bar" x="12" y="32" width="5" height="12" rx="1" fill="#818CF8" />
-                  <rect class="dash-bar dash-bar-2" x="20" y="26" width="5" height="18" rx="1" fill="#4F46E5" />
-                  <rect class="dash-bar dash-bar-3" x="28" y="29" width="5" height="15" rx="1" fill="#10B981" />
-                  <!-- Mini Line Chart -->
-                  <path id="dash-line" d="M36 42 L44 34 L52 37 L60 26 L66 23" fill="none" stroke="#4F46E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                  <!-- Checkmark Pop -->
-                  <g transform="translate(58, 41)">
-                    <g id="dash-check-anim">
-                      <circle cx="0" cy="0" r="8" fill="#10B981" />
-                      <path d="M-3.5 0 L-1 2.5 L4 -2.5" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Desk lamp -->
+              <polygon id="lamp-cone" points="582,206 598,202 556,250 500,250" fill="url(#lampGrad)" />
+              <rect x="602" y="246" width="20" height="4" rx="2" fill="#64748B" />
+              <path d="M612 246 L612 214 L592 198" stroke="#94A3B8" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+              <circle id="lamp-halo" cx="588" cy="204" r="20" fill="url(#haloGrad)" />
+              <polygon points="578,196 596,188 602,201 584,209" fill="#F59E0B" />
+
+              <!-- Coffee mug (lands on the desk) + steam -->
+              <g transform="translate(396,232)">
+                <g id="mug">
+                  <g id="steam" stroke="#E2E8F0" stroke-width="1.4" fill="none" stroke-linecap="round">
+                    <path d="M5 -2 C3 -7, 7 -10, 5 -15" />
+                    <path d="M10 -2 C8 -7, 12 -10, 10 -15" />
+                  </g>
+                  <rect x="0" y="0" width="14" height="18" rx="3" fill="#F8FAFC" />
+                  <path d="M14 4 C19 4, 19 13, 14 13" stroke="#F8FAFC" stroke-width="2.4" fill="none" />
+                  <rect x="0" y="6" width="14" height="4" fill="#D97B34" />
+                </g>
+              </g>
+
+              <!-- Bag (dropped beside the chair) -->
+              <g transform="translate(306,286)">
+                <g id="bag">
+                  <rect x="0" y="0" width="28" height="24" rx="4" fill="#D97B34" />
+                  <path d="M8 0 C8 -8, 20 -8, 20 0" stroke="#F59E0B" stroke-width="2.6" fill="none" />
+                  <rect x="4" y="10" width="20" height="3" rx="1.5" fill="#B45F22" />
+                </g>
+              </g>
+
+              <!-- Chair + seated person (slide together) -->
+              <g id="chair-slide">
+                <rect x="336" y="236" width="10" height="56" rx="5" fill="#475569" />
+                <rect x="336" y="282" width="62" height="10" rx="5" fill="#334155" />
+                <rect x="364" y="292" width="5" height="13" fill="#64748B" />
+                <line x1="344" y1="305" x2="390" y2="305" stroke="#64748B" stroke-width="4" stroke-linecap="round" />
+                <circle cx="346" cy="308" r="3" fill="#94A3B8" />
+                <circle cx="367" cy="308" r="3" fill="#94A3B8" />
+                <circle cx="388" cy="308" r="3" fill="#94A3B8" />
+
+                <g id="seated">
+                  <!-- legs -->
+                  <rect x="356" y="272" width="54" height="14" rx="7" fill="#334155" />
+                  <rect x="400" y="280" width="12" height="28" rx="6" fill="#334155" />
+                  <ellipse cx="410" cy="307" rx="10" ry="4" fill="#0F172A" />
+                  <g id="seat-lean">
+                    <rect x="352" y="232" width="34" height="52" rx="13" fill="#6366F1" />
+                    <path d="M363 232 L369 254 L375 232" stroke="#F1F5F9" stroke-width="1.8" fill="none" />
+                    <rect x="365" y="252" width="8" height="10" rx="1.5" fill="#FFFFFF" />
+                    <!-- head -->
+                    <circle cx="371" cy="212" r="14" fill="#F1C27D" />
+                    <ellipse cx="385" cy="213" rx="2.2" ry="2.8" fill="#F1C27D" />
+                    <path d="M357 210 C357 194, 386 194, 386 208 C380 202, 364 202, 357 210 Z" fill="#1E293B" />
+                    <circle cx="367" cy="213" r="3" fill="#E0AC69" />
+                    <circle cx="378" cy="212" r="1.6" fill="#1E293B" />
+                    <path d="M374 218 Q378 221 382 217" stroke="#92400E" stroke-width="1.4" fill="none" stroke-linecap="round" />
+                    <!-- arm -->
+                    <line x1="372" y1="244" x2="393" y2="268" stroke="#818CF8" stroke-width="10" stroke-linecap="round" />
+                    <g id="seat-tap">
+                      <line x1="393" y1="268" x2="434" y2="247" stroke="#818CF8" stroke-width="9" stroke-linecap="round" />
+                      <circle cx="438" cy="244" r="5" fill="#F1C27D" />
                     </g>
                   </g>
                 </g>
               </g>
 
-              <!-- Floating Sparkles -->
-              <circle class="sparkle" cx="150" cy="-42" r="3" fill="#34D399" opacity="0" />
-              <circle class="sparkle sparkle-2" cx="182" cy="-48" r="2.5" fill="#FBBF24" opacity="0" />
-              <circle class="sparkle sparkle-3" cx="132" cy="-38" r="2.5" fill="#818CF8" opacity="0" />
+              <!-- Walking person (feet on floor y=310; x animated) -->
+              <g transform="translate(0,310)">
+                <g id="walker-x">
+                  <ellipse cx="0" cy="1" rx="20" ry="4" fill="#000" opacity="0.3" />
+                  <g id="walker-crouch">
+                    <g id="w-bob">
+                      <!-- back arm + bag -->
+                      <g id="w-armB">
+                        <rect x="-5" y="-92" width="10" height="36" rx="5" fill="#5457D6" />
+                        <path d="M-4 -56 C-4 -64, 6 -64, 6 -56" stroke="#F59E0B" stroke-width="2.4" fill="none" />
+                        <rect x="-10" y="-56" width="22" height="18" rx="4" fill="#D97B34" />
+                        <circle cx="0" cy="-56" r="4.5" fill="#F1C27D" />
+                      </g>
+                      <!-- back leg -->
+                      <g id="w-legB">
+                        <rect x="-5" y="-54" width="10" height="54" rx="5" fill="#1E293B" />
+                        <ellipse cx="3" cy="-2" rx="9" ry="4" fill="#0F172A" />
+                      </g>
+                      <!-- torso -->
+                      <rect x="-17" y="-102" width="34" height="54" rx="13" fill="#6366F1" />
+                      <path d="M-5 -102 L0 -78 L5 -102" stroke="#F1F5F9" stroke-width="1.8" fill="none" />
+                      <rect x="-4" y="-78" width="8" height="11" rx="1.5" fill="#FFFFFF" />
+                      <rect x="-2" y="-75" width="4" height="2" rx="1" fill="#6366F1" />
+                      <!-- front leg -->
+                      <g id="w-legF">
+                        <rect x="-5" y="-54" width="10" height="54" rx="5" fill="#334155" />
+                        <ellipse cx="3" cy="-2" rx="9" ry="4" fill="#0F172A" />
+                      </g>
+                      <!-- head -->
+                      <circle cx="0" cy="-118" r="14" fill="#F1C27D" />
+                      <ellipse cx="14" cy="-117" rx="2.2" ry="2.8" fill="#F1C27D" />
+                      <path d="M-14 -120 C-14 -136, 15 -136, 15 -122 C9 -128, -7 -128, -14 -120 Z" fill="#1E293B" />
+                      <circle cx="-4" cy="-117" r="3" fill="#E0AC69" />
+                      <circle cx="7" cy="-118" r="1.6" fill="#1E293B" />
+                      <path d="M3 -112 Q7 -109 11 -113" stroke="#92400E" stroke-width="1.4" fill="none" stroke-linecap="round" />
+                      <!-- front arm holding coffee -->
+                      <line x1="0" y1="-94" x2="6" y2="-74" stroke="#818CF8" stroke-width="10" stroke-linecap="round" />
+                      <line x1="6" y1="-74" x2="21" y2="-77" stroke="#818CF8" stroke-width="9" stroke-linecap="round" />
+                      <rect x="20" y="-88" width="11" height="14" rx="2.5" fill="#F8FAFC" />
+                      <rect x="20" y="-84" width="11" height="5" fill="#D97B34" />
+                      <rect x="19" y="-90" width="13" height="3" rx="1.5" fill="#94A3B8" />
+                      <circle cx="22" cy="-76" r="4.5" fill="#F1C27D" />
+                    </g>
+                  </g>
+                  <!-- speech bubble -->
+                  <g transform="translate(14,-168)">
+                    <g id="bubble">
+                      <rect x="0" y="0" width="92" height="26" rx="13" fill="#FFFFFF" />
+                      <path d="M10 25 L8 34 L22 25 Z" fill="#FFFFFF" />
+                      <text x="46" y="16.5" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="700" fill="#1B2540">Good morning!</text>
+                    </g>
+                  </g>
+                </g>
+              </g>
 
-              <!-- Floating Session Badge -->
-              <g id="session-badge" transform="translate(78, -70)">
-                <g id="session-badge-anim" opacity="0">
-                  <rect x="0" y="0" width="166" height="24" rx="12" fill="#FFFFFF" opacity="0.96" />
+              <!-- Celebration: session badge, floating icons, sparkles -->
+              <g transform="translate(482,126)">
+                <g id="badge">
+                  <rect x="0" y="0" width="148" height="24" rx="12" fill="#FFFFFF" opacity="0.97" />
                   <circle id="session-dot" cx="13" cy="12" r="4" fill="#10B981" />
-                  <text x="23" y="15.5" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" font-weight="700" fill="#182230">Session started 9:00 AM</text>
+                  <text x="24" y="15.5" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" font-weight="700" fill="#182230">Session started 9:00 AM</text>
                 </g>
               </g>
+              <g transform="translate(509,172)">
+                <g id="fi0" class="fi">
+                  <circle cx="0" cy="0" r="9" fill="#10B981" />
+                  <path d="M-4 0 L-1 3 L4.5 -3" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+              </g>
+              <g transform="translate(537,172)">
+                <g id="fi1" class="fi">
+                  <rect x="-9" y="-9" width="18" height="18" rx="4" fill="#FFFFFF" />
+                  <rect x="-5" y="0" width="3" height="6" rx="1" fill="#A5B4FC" />
+                  <rect x="-1" y="-4" width="3" height="10" rx="1" fill="#6366F1" />
+                  <rect x="3" y="-2" width="3" height="8" rx="1" fill="#10B981" />
+                </g>
+              </g>
+              <g transform="translate(565,172)">
+                <g id="fi2" class="fi">
+                  <rect x="-9" y="-9" width="18" height="18" rx="4" fill="#FFFFFF" />
+                  <rect x="-9" y="-9" width="18" height="6" rx="3" fill="#F59E0B" />
+                  <circle cx="-4" cy="2" r="1.3" fill="#94A3B8" /><circle cx="0" cy="2" r="1.3" fill="#94A3B8" /><circle cx="4" cy="2" r="1.3" fill="#94A3B8" />
+                  <circle cx="-4" cy="6" r="1.3" fill="#94A3B8" /><circle cx="0" cy="6" r="1.3" fill="#6366F1" />
+                </g>
+              </g>
+              <g transform="translate(500,184)"><circle id="sp0" class="sp" r="2.6" fill="#34D399" /></g>
+              <g transform="translate(525,186)"><circle id="sp1" class="sp" r="2.2" fill="#FBBF24" /></g>
+              <g transform="translate(551,184)"><circle id="sp2" class="sp" r="2.6" fill="#818CF8" /></g>
+              <g transform="translate(572,186)"><circle id="sp3" class="sp" r="2.2" fill="#F472B6" /></g>
             </g>
 
-            <!-- Walking Person (wrapper fixes y=178, inner translates X) -->
-            <g id="person-walker" transform="translate(0, 178)">
-              <g id="person-walker-anim">
-                <ellipse id="walker-shadow" cx="71" cy="134" rx="22" ry="5" fill="#000000" opacity="0.3" />
-                <g id="walker-body">
-                  <!-- Legs -->
-                  <rect id="walker-leg-l" x="58" y="84" width="11" height="48" rx="5.5" fill="#1E293B" />
-                  <rect id="walker-leg-r" x="72" y="84" width="11" height="48" rx="5.5" fill="#334155" />
-                  <!-- Right Arm + Coffee Cup -->
-                  <g id="walker-arm-r">
-                    <rect x="82" y="38" width="10" height="32" rx="5" fill="#818CF8" />
-                    <rect x="86" y="64" width="11" height="13" rx="2.5" fill="#F8FAFC" />
-                    <rect x="85" y="62" width="13" height="3" rx="1" fill="#D97B34" />
-                  </g>
-                  <!-- Torso (Shirt + Lanyard) -->
-                  <rect x="52" y="34" width="38" height="54" rx="12" fill="#6366F1" />
-                  <path d="M66 34 L71 58 L76 34" stroke="#F8FAFC" stroke-width="2" fill="none" />
-                  <rect x="67" y="56" width="8" height="11" rx="1.5" fill="#FFFFFF" />
-                  <!-- Head -->
-                  <circle cx="71" cy="18" r="15" fill="#F1C27D" />
-                  <path d="M56 16 C56 3, 86 3, 86 16 C82 10, 62 10, 56 16 Z" fill="#1E293B" />
-                  <!-- Left Arm + Bag -->
-                  <g id="walker-arm-l">
-                    <rect x="44" y="38" width="10" height="36" rx="5" fill="#818CF8" />
-                    <rect x="34" y="68" width="24" height="18" rx="4" fill="#D97B34" />
-                  </g>
-                  <!-- Speech Bubble -->
-                  <g transform="translate(86, -24)">
-                    <g id="speech-bubble-anim" opacity="0">
-                      <rect x="0" y="0" width="90" height="26" rx="13" fill="#FFFFFF" />
-                      <text x="45" y="16.5" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="700" fill="#1B2540">Good morning!</text>
-                    </g>
-                  </g>
-                </g>
-              </g>
-            </g>
-
-            <!-- Seated Person (wrapper fixes position, inner animates fade/drop) -->
-            <g id="person-seated" transform="translate(382, 198)">
-              <g id="person-seated-anim" opacity="0">
-                <!-- Legs -->
-                <rect x="14" y="76" width="44" height="12" rx="6" fill="#1E293B" />
-                <rect x="48" y="78" width="12" height="34" rx="6" fill="#1E293B" />
-                <!-- Torso -->
-                <rect x="4" y="28" width="38" height="52" rx="12" fill="#6366F1" />
-                <path d="M22 28 L28 52 L32 28" stroke="#F8FAFC" stroke-width="2" fill="none" />
-                <!-- Head -->
-                <circle cx="24" cy="14" r="14.5" fill="#F1C27D" />
-                <path d="M9 12 C9 -1, 38 -1, 38 12 C34 6, 15 6, 9 12 Z" fill="#1E293B" />
-                <!-- Typing Arm -->
-                <g id="seated-arm">
-                  <rect x="24" y="38" width="38" height="10" rx="5" fill="#818CF8" />
-                  <circle cx="62" cy="43" r="5" fill="#F1C27D" />
-                </g>
-              </g>
-            </g>
+            <!-- Loop reset: fade through dark -->
+            <rect id="scene-fade" x="-20" y="-20" width="680" height="420" fill="#0B1222" />
           </svg>
         </div>
       </div>
@@ -851,5 +721,28 @@
   <script src="../js/services/api.js"></script>
   <script src="../js/services/auth.js"></script>
   <script src="../js/pages/login.js"></script>
+  <script>
+    // Office scene: pause when the window is hidden + subtle mouse parallax
+    $(function () {
+      var $panel = $('#brand-panel');
+      var $back = $('.px-back');
+      var $front = $('.px-front');
+
+      $(document).on('visibilitychange', function () {
+        $panel.toggleClass('scene-paused', document.hidden);
+      });
+
+      $panel.on('mousemove', function (e) {
+        var r = this.getBoundingClientRect();
+        var dx = ((e.clientX - r.left) / r.width - 0.5) * 2;   // -1 .. 1
+        var dy = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        $back.css('transform', 'translate(' + (-dx * 5).toFixed(2) + 'px,' + (-dy * 3).toFixed(2) + 'px)');
+        $front.css('transform', 'translate(' + (dx * 4).toFixed(2) + 'px,' + (dy * 2).toFixed(2) + 'px)');
+      }).on('mouseleave', function () {
+        $back.css('transform', 'translate(0,0)');
+        $front.css('transform', 'translate(0,0)');
+      });
+    });
+  </script>
 </body>
 </html>
