@@ -46,17 +46,40 @@ $(async function () {
 
     const $list = $("#birthdays-list").empty();
     if (birthdays.length === 0) {
-      $list.append('<p class="text-sm text-slate-400">No birthdays this month.</p>');
+      $list.append('<p class="py-8 text-center text-sm text-slate-400">No birthdays this month.</p>');
     } else {
-      birthdays.forEach((b) => {
+      birthdays.forEach((b, idx) => {
         const name = [b.fName, b.lName].filter(Boolean).join(" ") || b.name || "Employee";
+        const initials = name
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((p) => p[0].toUpperCase())
+          .join("") || "B";
+        const isNext = idx === 0;
+        const avatarBg = isNext ? "bg-rose-500 text-white" : "bg-slate-100 text-slate-600";
+        const pulseDot = isNext
+          ? '<span class="animate-heartbeat inline-block h-2 w-2 rounded-full bg-rose-500" title="Upcoming next"></span>'
+          : "";
+        const dateCls = isNext
+          ? "bg-rose-50 text-rose-600 border-rose-200"
+          : "bg-slate-50 text-slate-600 border-slate-200";
+
         $list.append(`
-          <div class="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2">
-            <div>
-              <p class="text-sm font-medium text-slate-800">${name}</p>
-              <p class="text-xs text-slate-400">${b.department || b.dept || ""}</p>
+          <div class="flex items-center justify-between gap-3 py-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${avatarBg} ${isNext ? "animate-heartbeat" : ""}">
+                ${initials}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <p class="truncate text-sm font-semibold text-slate-800">${name}</p>
+                  ${pulseDot}
+                </div>
+                <p class="text-xs text-slate-500">${b.department || b.dept || "Team"}</p>
+              </div>
             </div>
-            <span class="text-xs font-medium text-rose-600">${b.dob || b.date || ""}</span>
+            <span class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${dateCls}">${b.dob || b.date || ""}</span>
           </div>
         `);
       });
@@ -204,43 +227,117 @@ $(async function () {
     await loadDashboard();
   });
 
-  // Task Modal
+  // Inline Task Edit / Add on the row itself
   $(document).on("click", ".btn-task-action", function () {
-    const idx = $(this).data("index");
-    const mode = $(this).data("mode");
+    const $btn = $(this);
+    const $row = $btn.closest("tr");
+    const idx = parseInt($btn.data("index"), 10);
+    const mode = $btn.data("mode");
     const existing = (sessionData?.tasks || [])[idx] || "";
 
-    $("#task-slot-index").val(idx);
-    $("#task-mode").val(mode);
-    $("#task-modal-title").text(mode === "edit" ? "Edit Task" : "Add Task");
-    $("#task-modal-slot").text(TIME_SLOTS[idx]);
-    $("#task-input").val(existing);
-    $("#task-modal").removeClass("hidden").addClass("flex");
-    $("#task-input").focus();
-  });
-
-  $("#task-cancel").on("click", () => $("#task-modal").addClass("hidden").removeClass("flex"));
-
-  $("#task-form").on("submit", async function (e) {
-    e.preventDefault();
-    const idx = parseInt($("#task-slot-index").val(), 10);
-    const mode = $("#task-mode").val();
-    const task = $("#task-input").val().trim();
-    if (!task) return;
-
-    if (mode === "edit") {
-      await window.Api.post("/Session-EditDailySheet", { form: { id: idx, task } }, { showLoader: true });
-    } else {
-      await window.Api.post("/Session-AddDailySheet", { task }, { showLoader: true });
+    // Cancel any other currently open inline editor first
+    if ($("#inline-task-input").length) {
+      renderTimeSheet(sessionData?.tasks || []);
+      // Re-find the clicked row after re-render
+      const $freshBtn = $(`.btn-task-action[data-index="${idx}"]`);
+      $freshBtn.trigger("click");
+      return;
     }
-    $("#task-modal").addClass("hidden").removeClass("flex");
-    window.UI.toast("Time sheet updated!", "success");
-    await loadDashboard();
+
+    const $workCell = $row.find(".work-cell");
+    const $actionCell = $row.find("td").last();
+
+    $workCell.html(`
+      <input
+        id="inline-task-input"
+        type="text"
+        class="w-full rounded-lg border border-brand-400 bg-white px-2.5 py-1.5 text-xs text-slate-900 shadow-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+        placeholder="Describe what you worked on..."
+      />
+    `);
+    const $input = $("#inline-task-input").val(existing);
+
+    $actionCell.html(`
+      <div class="inline-flex items-center justify-end gap-1.5">
+        <button type="button" id="inline-task-save" class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-sm transition hover:bg-emerald-700" title="Save (Enter)">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </button>
+        <button type="button" id="inline-task-cancel" class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600" title="Cancel (Esc)">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    `);
+
+    const saveTask = async () => {
+      const task = $input.val().trim();
+      if (!task) {
+        $input.focus();
+        return;
+      }
+      $("#inline-task-save, #inline-task-cancel").prop("disabled", true);
+      try {
+        if (mode === "edit") {
+          await window.Api.post("/Session-EditDailySheet", { form: { id: idx, task } }, { showLoader: true });
+        } else {
+          await window.Api.post("/Session-AddDailySheet", { task }, { showLoader: true });
+        }
+        window.UI.toast("Time sheet updated!", "success");
+        await loadDashboard();
+      } catch {
+        $("#inline-task-save, #inline-task-cancel").prop("disabled", false);
+      }
+    };
+
+    const cancelTask = () => renderTimeSheet(sessionData?.tasks || []);
+
+    $("#inline-task-save").on("click", saveTask);
+    $("#inline-task-cancel").on("click", cancelTask);
+    $input.on("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        saveTask();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        cancelTask();
+      }
+    });
+
+    $input.focus().select();
   });
 
   // Birthdays Modal
-  $("#btn-all-birthdays").on("click", () => $("#birthdays-modal").removeClass("hidden").addClass("flex"));
-  $("#birthdays-close").on("click", () => $("#birthdays-modal").addClass("hidden").removeClass("flex"));
+  function openBirthdaysModal() {
+    const $modal = $("#birthdays-modal");
+    const $panel = $("#birthdays-panel");
+    $modal.removeClass("hidden").addClass("flex");
+    requestAnimationFrame(() => {
+      $panel.removeClass("scale-95 opacity-0").addClass("scale-100 opacity-100");
+    });
+  }
+
+  function closeBirthdaysModal() {
+    const $modal = $("#birthdays-modal");
+    const $panel = $("#birthdays-panel");
+    $panel.removeClass("scale-100 opacity-100").addClass("scale-95 opacity-0");
+    setTimeout(() => {
+      $modal.addClass("hidden").removeClass("flex");
+    }, 180);
+  }
+
+  $("#btn-all-birthdays").on("click", openBirthdaysModal);
+  $("#birthdays-close").on("click", closeBirthdaysModal);
+  $("#birthdays-modal").on("click", function (e) {
+    if (e.target === this) closeBirthdaysModal();
+  });
+  $(document).on("keydown.birthdaysModal", (e) => {
+    if (e.key === "Escape" && !$("#birthdays-modal").hasClass("hidden")) {
+      closeBirthdaysModal();
+    }
+  });
 
   // View Logs Modal
   function formatLogTime(val) {

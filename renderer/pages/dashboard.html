@@ -228,13 +228,23 @@
   </div>
 
   <!-- Birthdays Modal -->
-  <div id="birthdays-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4">
-    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">Upcoming Birthdays</h3>
-        <button type="button" id="birthdays-close" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+  <div id="birthdays-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px] transition-opacity duration-200">
+    <div id="birthdays-panel" class="w-full max-w-md scale-95 opacity-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition-all duration-200 ease-out" role="dialog" aria-modal="true">
+      <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
+            <svg class="animate-heartbeat h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 15.546c-.523 0-1.046.151-1.5.454a2.704 2.704 0 01-3 0 2.704 2.704 0 00-3 0 2.704 2.704 0 01-3 0 2.704 2.704 0 00-3 0 2.704 2.704 0 01-3 0 2.701 2.701 0 00-1.5-.454M9 6v2m3-2v2m3-2v2M9 3h.01M12 3h.01M15 3h.01M21 21v-7a2 2 0 00-2-2H5a2 2 0 00-2 2v7h18z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Upcoming Birthdays</h3>
+            <p class="text-xs text-slate-500">This month</p>
+          </div>
+        </div>
+        <button type="button" id="birthdays-close" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">&times;</button>
       </div>
-      <div id="birthdays-list" class="mt-4 max-h-72 space-y-2 overflow-y-auto"></div>
+      <div id="birthdays-list" class="max-h-80 divide-y divide-slate-100 overflow-y-auto px-5 py-2"></div>
     </div>
   </div>
 
