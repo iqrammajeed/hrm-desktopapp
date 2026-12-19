@@ -70,6 +70,28 @@ $(async function () {
         `<div class="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">${msg}</div>`
       );
     }
+    const monthNames = [
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    ];
+
+    try {
+      const wdRes = await window.Api.post(
+        "/Employee-WorkingDays",
+        { form: { email, month, year } },
+        { suppressErrorToast: true }
+      );
+      const wd = wdRes?.workingDays || {};
+      $("#wd-period-badge").text(`${monthNames[month - 1]} ${year}`);
+      $("#wd-total-days").text(wd.totalDaysInMonth ?? "—");
+      $("#wd-sundays").text(wd.sundays ?? "—");
+      $("#wd-holidays").text(wd.holidays ?? "—");
+      $("#wd-working").text(wd.totalWorkingDays ?? "—");
+      $("#wd-leaves").text(wd.leavesTaken ?? "—");
+      $("#wd-net").text(wd.netWorkingDays ?? "—");
+    } catch {
+      $("#wd-period-badge").text("Unavailable");
+    }
   }
 
   $("#eff-form").on("submit", async function (e) {
