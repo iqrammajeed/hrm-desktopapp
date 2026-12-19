@@ -12,7 +12,7 @@ function createWindow() {
     height: 800,
     minWidth: 960,
     minHeight: 640,
-    icon: path.join(__dirname, "assets/logo.png"),
+    icon: path.join(__dirname, "assets/app_logo.png"),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),

@@ -43,15 +43,15 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "assets/logo.png"
+      "icon": "assets/app_logo.png"
     },
     "mac": {
       "target": "dmg",
-      "icon": "assets/logo.png"
+      "icon": "assets/app_logo.png"
     },
     "linux": {
       "target": "AppImage",
-      "icon": "assets/logo.png"
+      "icon": "assets/app_logo.png"
     }
   }
 }
