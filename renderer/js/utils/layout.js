@@ -26,6 +26,17 @@
       </svg>`
     },
     {
+      id: "attendance-register",
+      label: "Attendance",
+      page: "attendance-register.html",
+      iconClass: "icon-anim-tilt",
+      icon: `<svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="17" rx="3" />
+        <path d="M8 2v4M16 2v4M3 9.5h18" />
+        <path d="M8 14h2M12 14h2M16 14h0.01M8 17h2M12 17h2" />
+      </svg>`
+    },
+    {
       id: "leaves",
       label: "Leaves",
       page: "leaves.html",

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance Dashboard — Modern HRM</title>
+  <link rel="stylesheet" href="../css/output.css" />
+  <script>
+    if (localStorage.getItem("voctrum-theme") === "dark") {
+      document.documentElement.classList.add("dark");
+    }
+  </script>
+</head>
+<body>
+  <div id="app-root">
+    <div class="dashboard-canvas mx-auto max-w-[1440px] space-y-6 pb-8">
+      <div class="dashboard-mesh" aria-hidden="true">
+        <div class="mesh-orb mesh-orb-1"></div>
+        <div class="mesh-orb mesh-orb-2"></div>
+      </div>
+
+      <!-- Header -->
+      <header class="glass-card dash-enter dash-delay-1 flex flex-wrap items-center justify-between gap-4 rounded-[24px] px-6 py-4">
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">Attendance Dashboard</h1>
+          <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Your personal monthly attendance register view</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="inline-flex items-center rounded-full border border-slate-200 bg-white/90 p-0.5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <button id="ar-prev-month" type="button" aria-label="Previous month" class="flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600 dark:text-slate-400">&larr;</button>
+            <select id="ar-month" aria-label="Month" class="bg-transparent px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none dark:text-slate-100">
+              <option value="1">January</option>
+              <option value="2">February</option>
+              <option value="3">March</option>
+              <option value="4">April</option>
+              <option value="5">May</option>
+              <option value="6">June</option>
+              <option value="7">July</option>
+              <option value="8">August</option>
+              <option value="9">September</option>
+              <option value="10">October</option>
+              <option value="11">November</option>
+              <option value="12">December</option>
+            </select>
+            <button id="ar-next-month" type="button" aria-label="Next month" class="flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600 dark:text-slate-400">&rarr;</button>
+          </div>
+          <input id="ar-year" type="number" min="2020" max="2035" aria-label="Year" class="tabular-nums w-20 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-center text-xs font-bold text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+        </div>
+      </header>
+
+      <!-- Summary Stat Row -->
+      <section class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div class="glass-card glass-card-hover dash-enter dash-delay-1 rounded-[20px] p-4">
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Present</p>
+          <p id="ar-stat-present" class="tabular-nums mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0</p>
+        </div>
+        <div class="glass-card glass-card-hover dash-enter dash-delay-2 rounded-[20px] p-4">
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Week Off (W)</p>
+          <p id="ar-stat-weekoff" class="tabular-nums mt-1.5 text-2xl font-extrabold text-slate-600 dark:text-slate-300">0</p>
+        </div>
+        <div class="glass-card glass-card-hover dash-enter dash-delay-3 rounded-[20px] p-4">
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Leaves (S / C / U)</p>
+          <p id="ar-stat-leaves" class="tabular-nums mt-1.5 text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">0</p>
+        </div>
+        <div class="glass-card glass-card-hover dash-enter dash-delay-4 rounded-[20px] p-4">
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Missing / Active (M)</p>
+          <p id="ar-stat-missing" class="tabular-nums mt-1.5 text-2xl font-extrabold text-rose-500 dark:text-rose-400">0</p>
+        </div>
+        <div class="glass-card glass-card-hover dash-enter dash-delay-5 rounded-[20px] p-4">
+          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Absent</p>
+          <p id="ar-stat-absent" class="tabular-nums mt-1.5 text-2xl font-extrabold text-slate-800 dark:text-white">0</p>
+        </div>
+      </section>
+
+      <!-- Register Record View (matches uploaded screenshot) -->
+      <section class="glass-card dash-enter dash-delay-3 overflow-hidden rounded-[24px]">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 px-6 py-4 dark:border-slate-800">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Register Record View</h2>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-emerald-500"></span>Present</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded border border-dashed border-slate-300 bg-slate-100"></span>W Week Off</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-amber-400"></span>S Sick</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-blue-500"></span>C Casual</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-orange-500"></span>U Unpaid</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-rose-500"></span>M Missing/Active</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto px-4 py-5">
+          <table class="w-full border-separate border-spacing-x-1.5 border-spacing-y-2 text-center">
+            <thead id="ar-register-head"></thead>
+            <tbody id="ar-register-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Monthly Calendar Grid View + Selected Day Details -->
+      <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="glass-card dash-enter dash-delay-4 rounded-[24px] p-6 lg:col-span-8">
+          <div class="mb-4 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Calendar Overview</h3>
+            <span id="ar-cal-label" class="rounded-full bg-indigo-500/12 px-3 py-0.5 text-xs font-bold text-indigo-700 dark:text-indigo-300">—</span>
+          </div>
+          <div class="grid grid-cols-7 gap-2 text-center text-[11px] font-bold text-slate-400">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div id="ar-cal-grid" class="mt-2 grid grid-cols-7 gap-2"></div>
+        </div>
+
+        <div class="glass-card dash-enter dash-delay-5 rounded-[24px] p-6 lg:col-span-4">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Selected Day Details</h3>
+          <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Click any day tile to inspect punch details</p>
+          <div id="ar-day-detail" class="mt-4 rounded-2xl border border-slate-200/70 bg-slate-50/70 p-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-800/45 dark:text-slate-300">
+            Select a day from the register or calendar above.
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+  <script src="../js/utils/ui.js"></script>
+  <script src="../js/services/api.js"></script>
+  <script src="../js/services/auth.js"></script>
+  <script src="../js/utils/layout.js"></script>
+  <script src="../js/pages/attendance-register.js"></script>
+</body>
+</html>
