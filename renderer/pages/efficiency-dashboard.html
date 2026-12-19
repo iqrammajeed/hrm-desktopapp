@@ -14,7 +14,11 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
+    if (localStorage.getItem("voctrum-theme") === "dark") {
+      document.documentElement.classList.add("dark");
+    }
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
@@ -63,13 +67,19 @@
 </head>
 <body class="min-h-screen">
   <div id="app-root">
-  <div class="mx-auto max-w-[1440px] space-y-6">
+  <div class="dashboard-canvas mx-auto max-w-[1440px] space-y-6">
+    <!-- Subtle ambient mesh background -->
+    <div class="dashboard-mesh" aria-hidden="true">
+      <div class="mesh-orb mesh-orb-1"></div>
+      <div class="mesh-orb mesh-orb-2"></div>
+      <div class="mesh-orb mesh-orb-3"></div>
+    </div>
 
     <!-- 1. Header & Filter Bar -->
-    <header class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-6 py-4 shadow-sm">
+    <header class="glass-card dash-enter dash-delay-1 flex flex-wrap items-center justify-between gap-4 rounded-[24px] px-6 py-4">
       <div>
-        <h1 class="text-xl font-bold tracking-tight text-slate-900">Efficiency Dashboard</h1>
-        <p class="mt-0.5 text-sm text-slate-500">Monthly productivity, attendance, and working-hour analytics</p>
+        <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">Efficiency Dashboard</h1>
+        <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Monthly productivity, attendance, and working-hour analytics</p>
       </div>
 
       <div class="no-print flex flex-wrap items-center gap-3">
@@ -168,19 +178,19 @@
       <!-- 3. Hero Section (Gauge + Daily Line Chart) -->
       <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <!-- Left: Efficiency Gauge -->
-        <div class="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:col-span-4">
+        <div class="glass-card glass-card-hover dash-enter dash-delay-2 flex flex-col justify-between rounded-[24px] p-6 lg:col-span-4">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Efficiency Score</h2>
-            <p class="text-xs text-slate-500">Overall performance against monthly target</p>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Efficiency Score</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Overall performance against monthly target</p>
           </div>
           <div class="relative mx-auto my-4 h-52 w-full max-w-[260px]">
             <canvas id="chart-gauge"></canvas>
             <div class="pointer-events-none absolute inset-x-0 bottom-5 flex flex-col items-center">
-              <span id="gauge-value" class="tabular-nums text-4xl font-extrabold tracking-tight text-slate-900">0%</span>
+              <span id="gauge-value" class="tabular-nums text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">0%</span>
               <span id="gauge-label" class="mt-1 rounded-full px-3 py-0.5 text-xs font-semibold">—</span>
             </div>
           </div>
-          <div class="flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-500">
+          <div class="flex items-center justify-between border-t border-slate-200/70 pt-3 text-[11px] font-medium text-slate-500 dark:border-slate-800 dark:text-slate-400">
             <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-rose-500"></span>&lt;60% Low</span>
             <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span>60–80% Good</span>
             <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>&gt;80% Excellent</span>
@@ -188,14 +198,14 @@
         </div>
 
         <!-- Right: Daily Efficiency Line Chart -->
-        <div class="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:col-span-8">
+        <div class="glass-card glass-card-hover dash-enter dash-delay-3 flex flex-col rounded-[24px] p-6 lg:col-span-8">
           <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Daily Efficiency Trend</h2>
-              <p class="text-xs text-slate-500">Daily performance vs 85% target threshold</p>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Daily Efficiency Trend</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Daily performance vs 85% target threshold</p>
             </div>
-            <span class="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-              <span class="h-0.5 w-3 border-t-2 border-dashed border-indigo-600"></span>
+            <span class="inline-flex items-center gap-2 rounded-full bg-indigo-500/12 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300">
+              <span class="h-0.5 w-3 border-t-2 border-dashed border-indigo-600 dark:border-indigo-400"></span>
               Target: 85%
             </span>
           </div>
@@ -208,76 +218,76 @@
       <!-- 4. Analysis Charts Row (3 cards) -->
       <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <!-- Doughnut: Month Breakdown -->
-        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
-          <h2 class="text-base font-bold text-slate-900">Month Breakdown</h2>
-          <p class="text-xs text-slate-500">Distribution of calendar days</p>
+        <div class="glass-card glass-card-hover dash-enter dash-delay-2 rounded-[24px] p-6">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Month Breakdown</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Distribution of calendar days</p>
           <div class="relative mx-auto mt-4 h-56 w-full">
             <canvas id="chart-breakdown"></canvas>
           </div>
         </div>
 
         <!-- Bar: Last 6 Months Trend -->
-        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
-          <h2 class="text-base font-bold text-slate-900">6-Month Efficiency</h2>
-          <p class="text-xs text-slate-500">Historical monthly comparison</p>
+        <div class="glass-card glass-card-hover dash-enter dash-delay-3 rounded-[24px] p-6">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">6-Month Efficiency</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Historical monthly comparison</p>
           <div class="relative mt-4 h-56 w-full">
             <canvas id="chart-six-month"></canvas>
           </div>
         </div>
 
         <!-- Heatmap Calendar: Daily Attendance Status -->
-        <div class="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        <div class="glass-card glass-card-hover dash-enter dash-delay-4 flex flex-col rounded-[24px] p-6">
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Attendance Map</h2>
-              <p class="text-xs text-slate-500">Daily status across the month</p>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Attendance Map</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Daily status across the month</p>
             </div>
-            <span id="heatmap-month-label" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">—</span>
+            <span id="heatmap-month-label" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">—</span>
           </div>
           <div class="mt-4 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-slate-400">
             <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
           </div>
           <div id="attendance-heatmap" class="mt-1.5 grid grid-cols-7 gap-1.5"></div>
-          <div class="mt-auto flex flex-wrap gap-3 pt-4 text-[10px] font-medium text-slate-500">
+          <div class="mt-auto flex flex-wrap gap-3 pt-4 text-[10px] font-medium text-slate-500 dark:text-slate-400">
             <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-emerald-500"></span>Present</span>
             <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-rose-500"></span>Absent</span>
             <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-indigo-500"></span>Leave</span>
             <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-amber-400"></span>Holiday</span>
-            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-slate-200"></span>Sunday</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-slate-200 dark:bg-slate-700"></span>Sunday</span>
           </div>
         </div>
       </section>
 
       <!-- 5. Insights Panel -->
-      <section>
-        <h2 class="mb-3 text-sm font-bold text-slate-900">Automated Insights</h2>
+      <section class="dash-enter dash-delay-4">
+        <h2 class="mb-3 text-sm font-bold text-slate-900 dark:text-white">Automated Insights</h2>
         <div id="insights-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
       </section>
 
       <!-- 6. Working Days Summary (compact, restyled) -->
-      <section class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+      <section class="glass-card dash-enter dash-delay-5 rounded-[24px] p-6">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Working Days Summary</h2>
-            <p class="text-xs text-slate-500">Excludes Sundays, company holidays, and any leaves taken</p>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Working Days Summary</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Excludes Sundays, company holidays, and any leaves taken</p>
           </div>
-          <span id="wd-badge" class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">—</span>
+          <span id="wd-badge" class="rounded-full bg-indigo-500/12 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300">—</span>
         </div>
         <div id="wd-summary-row" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"></div>
       </section>
 
       <!-- 7. Detailed Day-Wise Table -->
-      <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-6 py-4">
+      <section class="glass-card dash-enter dash-delay-6 overflow-hidden rounded-[24px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 px-6 py-4 dark:border-slate-800/80">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Daily Breakdown</h2>
-            <p class="text-xs text-slate-500">Day-wise attendance, punch times, and efficiency</p>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Daily Breakdown</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Day-wise attendance, punch times, and efficiency</p>
           </div>
-          <span id="table-count" class="tabular-nums rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">0 days</span>
+          <span id="table-count" class="tabular-nums rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">0 days</span>
         </div>
         <div class="max-h-[460px] overflow-auto">
           <table class="w-full text-left text-sm">
-            <thead class="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500">
+            <thead class="sticky top-0 z-10 border-b border-slate-200/80 bg-white/95 text-xs font-semibold text-slate-500 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 dark:text-slate-400">
               <tr>
                 <th class="px-6 py-3">Date</th>
                 <th class="px-4 py-3">Day</th>
