@@ -1000,3 +1000,78 @@
 .da-ledger-row:hover {
   box-shadow: inset 3px 0 0 var(--row-accent, #6366f1);
 }
+
+/* =========================================================
+   Leaves Dashboard & Apply Modal Polish
+   ========================================================= */
+.btn-apply-leave:hover .apply-plus-icon {
+  transform: rotate(90deg);
+}
+.apply-plus-icon {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes subtleShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+.animate-shake-once {
+  animation: subtleShake 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sunSlowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.leave-type-card:hover .sun-spin-icon,
+.leave-type-card.is-selected .sun-spin-icon {
+  animation: sunSlowSpin 10s linear infinite;
+}
+
+@keyframes hourglassTilt {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(18deg); }
+}
+.hourglass-anim {
+  animation: hourglassTilt 2.2s ease-in-out infinite;
+}
+
+/* Sliding pill inside Shift segmented control */
+.shift-segmented-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.14);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.dark .shift-segmented-pill {
+  background: #1e293b;
+  box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.45);
+}
+
+/* Half/Full circle duration icon */
+.dur-circle-full {
+  background: #4f46e5;
+}
+.dur-circle-first {
+  background: linear-gradient(90deg, #10b981 50%, rgba(148, 163, 184, 0.25) 50%);
+}
+.dur-circle-second {
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.25) 50%, #f59e0b 50%);
+}
+
+/* Expandable detail row */
+.leave-detail-row {
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.045) 0%, transparent 100%);
+}
+.dark .leave-detail-row {
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.1) 0%, transparent 100%);
+}
