@@ -175,14 +175,89 @@ $(async function () {
     loadLeaves(currentPage + 1);
   });
 
+  const TYPE_STYLES = {
+    Earned: { active: "border-indigo-500 bg-indigo-50/60", icon: "bg-indigo-600 text-white" },
+    Sick: { active: "border-emerald-500 bg-emerald-50/60", icon: "bg-emerald-600 text-white" },
+    LOP: { active: "border-rose-500 bg-rose-50/60", icon: "bg-rose-600 text-white" }
+  };
+
+  function selectLeaveType(type) {
+    $("#leave-type").val(type);
+    $(".leave-type-card").each(function () {
+      const t = $(this).data("leave-type");
+      const $icon = $(this).find("span").first();
+      if (t === type) {
+        $(this).attr("class", `leave-type-card group relative flex flex-col items-start rounded-xl border-2 p-3.5 text-left transition-all ${TYPE_STYLES[t].active}`);
+        $icon.attr("class", `flex h-8 w-8 items-center justify-center rounded-lg shadow-sm ${TYPE_STYLES[t].icon}`);
+      } else {
+        const defaultIcon = t === "Earned" ? "bg-indigo-100 text-indigo-700" : t === "Sick" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700";
+        $(this).attr("class", "leave-type-card group relative flex flex-col items-start rounded-xl border-2 border-slate-200 bg-white p-3.5 text-left transition-all hover:border-slate-300");
+        $icon.attr("class", `flex h-8 w-8 items-center justify-center rounded-lg transition ${defaultIcon}`);
+      }
+    });
+  }
+
+  function selectShift(shift) {
+    $("#leave-shift").val(shift);
+    $(".shift-btn").each(function () {
+      const active = $(this).data("shift") === shift;
+      $(this).attr(
+        "class",
+        active
+          ? "shift-btn rounded-lg bg-white py-2 text-xs font-semibold text-ink shadow-sm transition"
+          : "shift-btn rounded-lg py-2 text-xs font-medium text-slate-500 transition hover:text-ink"
+      );
+    });
+    updateDurationPreview();
+  }
+
+  function updateDurationPreview() {
+    const fromVal = $("#leave-from").val();
+    const toVal = $("#leave-to").val();
+    if (!fromVal || !toVal) {
+      $("#leave-duration-preview").addClass("hidden").removeClass("flex");
+      return;
+    }
+    const start = new Date(fromVal);
+    const end = new Date(toVal);
+    if (end < start) {
+      $("#leave-duration-preview").addClass("hidden").removeClass("flex");
+      return;
+    }
+    let days = Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1;
+    if ($("#leave-shift").val() !== "Full Day") days *= 0.5;
+    $("#leave-duration-value").text(`${days} ${days === 1 ? "day" : "days"}`);
+    $("#leave-duration-preview").removeClass("hidden").addClass("flex");
+  }
+
+  $(document).on("click", ".leave-type-card", function () {
+    selectLeaveType($(this).data("leave-type"));
+  });
+  $(document).on("click", ".shift-btn", function () {
+    selectShift($(this).data("shift"));
+  });
+  $("#leave-from, #leave-to").on("change", updateDurationPreview);
+
   function openModal() {
     $("#leave-form")[0].reset();
-    $("#leave-modal").removeClass("hidden").addClass("flex");
-    $("#leave-type").focus();
+    selectLeaveType("Earned");
+    selectShift("Full Day");
+    $("#leave-duration-preview").addClass("hidden").removeClass("flex");
+    const $modal = $("#leave-modal");
+    const $panel = $("#leave-modal-panel");
+    $modal.removeClass("hidden").addClass("flex");
+    requestAnimationFrame(() => {
+      $panel.removeClass("scale-95 opacity-0").addClass("scale-100 opacity-100");
+    });
   }
 
   function closeModal() {
-    $("#leave-modal").addClass("hidden").removeClass("flex");
+    const $modal = $("#leave-modal");
+    const $panel = $("#leave-modal-panel");
+    $panel.removeClass("scale-100 opacity-100").addClass("scale-95 opacity-0");
+    setTimeout(() => {
+      $modal.addClass("hidden").removeClass("flex");
+    }, 180);
   }
 
   $("#btn-apply-leave").on("click", openModal);
