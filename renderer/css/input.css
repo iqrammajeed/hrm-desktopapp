@@ -875,3 +875,128 @@
     transform: translateX(0);
   }
 }
+
+/* =========================================================
+   Daily Arrival Signature Animations & Table Polish
+   ========================================================= */
+@keyframes checkDraw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+.da-check-draw {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: checkDraw 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+
+/* On-time rocket subtle glide */
+@keyframes rocketLaunch {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(3px, -2px) rotate(-6deg); }
+}
+.da-rocket-anim {
+  animation: rocketLaunch 2.4s ease-in-out infinite;
+}
+
+/* Late arrival cute bobbing turtle */
+@keyframes turtleWalk {
+  0%, 100% { transform: translateX(-2px) translateY(0); }
+  25% { transform: translateX(0px) translateY(-1.5px); }
+  50% { transform: translateX(3px) translateY(0); }
+  75% { transform: translateX(1px) translateY(-1.5px); }
+}
+
+.da-turtle-walk {
+  animation: turtleWalk 3.2s ease-in-out infinite;
+}
+.da-late-badge:hover .da-turtle-walk {
+  animation-duration: 1.1s;
+}
+
+@keyframes dustPuff {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  35% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate(-8px, -4px) scale(1.1); }
+}
+.da-dust {
+  animation: dustPuff 1.6s ease-out infinite;
+}
+
+/* Week-off floating Zzz */
+@keyframes floatZ {
+  0% { opacity: 0; transform: translate(0, 2px) scale(0.7); }
+  45% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(4px, -9px) scale(1.05); }
+}
+.da-zzz-1 { animation: floatZ 2.4s ease-in-out infinite; }
+.da-zzz-2 { animation: floatZ 2.4s ease-in-out 0.8s infinite; }
+
+/* Stacked break proportion bar grow-in */
+@keyframes barGrowX {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.da-bar-grow {
+  transform-origin: left center;
+  animation: barGrowX 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Week-off soft striped row background */
+.da-row-weekoff {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(148, 163, 184, 0.055),
+    rgba(148, 163, 184, 0.055) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+}
+.dark .da-row-weekoff {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(148, 163, 184, 0.05),
+    rgba(148, 163, 184, 0.05) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+}
+
+/* Row highlight flash when jumped from heatmap */
+@keyframes rowFlash {
+  0% { background-color: rgba(99, 102, 241, 0.22); }
+  100% { background-color: transparent; }
+}
+.da-row-flash {
+  animation: rowFlash 1.4s ease-out;
+}
+
+/* Density toggle */
+#da-ledger-table.is-compact td {
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+/* Accordion smooth expand/collapse */
+.da-accordion-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  opacity: 1;
+}
+.da-accordion-body > div {
+  overflow: hidden;
+}
+.da-accordion-body.is-closed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+/* Subtle left accent on row hover */
+.da-ledger-row {
+  position: relative;
+  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.da-ledger-row:hover {
+  box-shadow: inset 3px 0 0 var(--row-accent, #6366f1);
+}

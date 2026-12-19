@@ -8,146 +8,329 @@
 </head>
 <body>
   <div id="app-root">
-    <div class="mx-auto max-w-[1440px] space-y-6">
-      <!-- Skeleton Loader -->
+    <div class="dashboard-canvas mx-auto max-w-[1440px] space-y-6">
+      <!-- Ambient background orbs -->
+      <div class="dashboard-mesh" aria-hidden="true">
+        <div class="mesh-orb mesh-orb-1"></div>
+        <div class="mesh-orb mesh-orb-2"></div>
+        <div class="mesh-orb mesh-orb-3"></div>
+      </div>
+
+      <!-- Skeleton Shimmer Loader -->
       <div id="da-loading" class="space-y-6">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="skeleton h-28 rounded-2xl"></div>
-          <div class="skeleton h-28 rounded-2xl"></div>
-          <div class="skeleton h-28 rounded-2xl"></div>
-          <div class="skeleton h-28 rounded-2xl"></div>
+          <div class="skeleton h-28 rounded-[22px]"></div>
+          <div class="skeleton h-28 rounded-[22px]"></div>
+          <div class="skeleton h-28 rounded-[22px]"></div>
+          <div class="skeleton h-28 rounded-[22px]"></div>
         </div>
+        <div class="skeleton h-24 rounded-[22px]"></div>
         <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          <div class="skeleton h-96 rounded-2xl xl:col-span-9"></div>
+          <div class="skeleton h-[520px] rounded-[24px] xl:col-span-9"></div>
           <div class="space-y-4 xl:col-span-3">
-            <div class="skeleton h-56 rounded-2xl"></div>
-            <div class="skeleton h-32 rounded-2xl"></div>
+            <div class="skeleton h-60 rounded-[24px]"></div>
+            <div class="skeleton h-56 rounded-[24px]"></div>
           </div>
         </div>
       </div>
 
-      <div id="da-content" class="hidden space-y-6">
-      <!-- Top 4 Summary Cards -->
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Present Days</p>
-            <p id="stat-present" class="mt-2 text-2xl font-bold text-slate-900">0</p>
+      <!-- Main Loaded Content -->
+      <div id="da-content" class="hidden space-y-5">
+        <!-- Top 4 Summary Cards -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <!-- Present Days -->
+          <div class="glass-card glass-card-hover dash-enter dash-delay-1 group relative overflow-hidden rounded-[22px] p-5">
+            <div class="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-emerald-500/12 blur-xl transition-transform duration-500 group-hover:scale-125"></div>
+            <div class="relative flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Present Days</p>
+                <p id="stat-present" class="tabular-nums mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">0</p>
+                <span class="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+                  +2 vs last month
+                </span>
+              </div>
+              <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+            </div>
           </div>
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">✓</div>
+
+          <!-- Late Arrivals -->
+          <div class="glass-card glass-card-hover dash-enter dash-delay-2 group relative overflow-hidden rounded-[22px] p-5 ring-1 ring-amber-400/25 dark:ring-amber-400/20">
+            <div class="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-500/18 blur-xl transition-transform duration-500 group-hover:scale-125"></div>
+            <div class="relative flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Late Arrivals</p>
+                <p id="stat-late" class="tabular-nums mt-2 text-3xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">0</p>
+                <span class="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
+                  Target: &le; 1 / mo
+                </span>
+              </div>
+              <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/25">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Early Outs -->
+          <div class="glass-card glass-card-hover dash-enter dash-delay-3 group relative overflow-hidden rounded-[22px] p-5">
+            <div class="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-sky-500/14 blur-xl transition-transform duration-500 group-hover:scale-125"></div>
+            <div class="relative flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Early Outs</p>
+                <p id="stat-early" class="tabular-nums mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">0</p>
+                <span class="mt-2 inline-flex items-center gap-1 rounded-full bg-sky-500/12 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+                  Full shift discipline
+                </span>
+              </div>
+              <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-lg shadow-sky-500/25">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Absent Days -->
+          <div class="glass-card glass-card-hover dash-enter dash-delay-4 group relative overflow-hidden rounded-[22px] p-5">
+            <div class="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-rose-500/14 blur-xl transition-transform duration-500 group-hover:scale-125"></div>
+            <div class="relative flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Absent Days</p>
+                <p id="stat-absent" class="tabular-nums mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">0</p>
+                <span class="mt-2 inline-flex items-center gap-1 rounded-full bg-rose-500/12 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">
+                  100% streak intact
+                </span>
+              </div>
+              <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg shadow-rose-500/25">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Late Arrivals</p>
-            <p id="stat-late" class="mt-2 text-2xl font-bold text-slate-900">0</p>
-          </div>
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">⚠</div>
-        </div>
+        <!-- Today's Arrival Signature Highlight Card -->
+        <section id="da-today-banner" class="glass-card dash-enter dash-delay-2 relative overflow-hidden rounded-[22px] px-5 py-4"></section>
 
-        <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Early Outs</p>
-            <p id="stat-early" class="mt-2 text-2xl font-bold text-slate-900">0</p>
+        <!-- Month Overview Heatmap Strip -->
+        <section class="glass-card dash-enter dash-delay-3 rounded-[20px] px-5 py-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Month Overview</span>
+              <span class="text-[11px] text-slate-400">Click any day to jump to its row</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500"></span> On Time</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-amber-500"></span> Late</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-indigo-500"></span> Leave</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-600"></span> Week Off</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span> Absent</span>
+            </div>
           </div>
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">⏱</div>
-        </div>
+          <div id="da-heatmap-strip" class="mt-3 flex flex-wrap gap-1.5"></div>
+        </section>
 
-        <div class="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Absent Days</p>
-            <p id="stat-absent" class="mt-2 text-2xl font-bold text-slate-900">0</p>
-          </div>
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">✕</div>
+        <!-- Main Grid -->
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <!-- Comprehensive Shift Ledger (9 cols) -->
+          <section class="glass-card dash-enter dash-delay-3 flex flex-col overflow-hidden rounded-[24px] xl:col-span-9">
+            <!-- Header & Filters -->
+            <div class="space-y-3 border-b border-slate-200/70 px-6 py-4 dark:border-slate-800/80">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">Comprehensive Shift Ledger</h2>
+                  <p id="ledger-subtitle" class="tabular-nums text-xs text-slate-500 dark:text-slate-400">Showing operational days</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <!-- Year Pill -->
+                  <select id="da-year" aria-label="Filter year" class="rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"></select>
+
+                  <!-- Month Pill -->
+                  <select id="da-month" aria-label="Filter month" class="rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    <option value="1">Jan</option>
+                    <option value="2">Feb</option>
+                    <option value="3">Mar</option>
+                    <option value="4">Apr</option>
+                    <option value="5">May</option>
+                    <option value="6">Jun</option>
+                    <option value="7">Jul</option>
+                    <option value="8">Aug</option>
+                    <option value="9">Sep</option>
+                    <option value="10">Oct</option>
+                    <option value="11">Nov</option>
+                    <option value="12">Dec</option>
+                  </select>
+
+                  <!-- Date Picker Pill -->
+                  <input id="da-date" type="date" aria-label="Filter specific date" class="rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200" />
+
+                  <!-- Clear Button (fades in only when filter active) -->
+                  <button id="da-clear-date" type="button" class="hidden rounded-full bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600 ring-1 ring-inset ring-rose-200/80 transition hover:bg-rose-500 hover:text-white active:scale-95 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30">
+                    Clear
+                  </button>
+
+                  <!-- Density Toggle -->
+                  <button id="da-density-toggle" type="button" title="Toggle row density" class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    <span id="da-density-label">Comfortable</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick Filter Chips -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-filter="all" class="da-quick-chip rounded-full bg-indigo-600 px-3 py-1 text-[11px] font-semibold text-white shadow-sm transition active:scale-95">All</button>
+                <button type="button" data-filter="ontime" class="da-quick-chip rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700 active:scale-95 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">On Time</button>
+                <button type="button" data-filter="late" class="da-quick-chip rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-amber-50 hover:text-amber-700 active:scale-95 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">Late</button>
+                <button type="button" data-filter="overrun" class="da-quick-chip rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-700 active:scale-95 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">Overruns</button>
+                <button type="button" data-filter="leave" class="da-quick-chip rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">Leaves</button>
+                <button type="button" data-filter="weekoff" class="da-quick-chip rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">Week Off</button>
+              </div>
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden max-h-[680px] overflow-auto md:block">
+              <table id="da-ledger-table" class="w-full text-left text-xs">
+                <thead class="sticky top-0 z-10 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+                  <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    <th class="px-5 py-3.5">Date Frame</th>
+                    <th class="px-3 py-3.5">Punch Interval</th>
+                    <th class="px-3 py-3.5">Allocation Metrics &amp; Buffers</th>
+                    <th class="px-3 py-3.5">Leave Status</th>
+                    <th class="px-3 py-3.5">Efficiency Ratio</th>
+                    <th class="px-5 py-3.5 text-right">State Evaluation</th>
+                  </tr>
+                </thead>
+                <tbody id="da-tbody" class="divide-y divide-slate-200/50 dark:divide-slate-800/70"></tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Stacked Cards -->
+            <div id="da-mobile-cards" class="space-y-3 p-4 md:hidden"></div>
+
+            <!-- Pagination -->
+            <div class="flex items-center justify-between border-t border-slate-200/60 px-6 py-3 dark:border-slate-800/80">
+              <p id="da-pagination-info" class="tabular-nums text-xs text-slate-500 dark:text-slate-400">Page 1 of 1</p>
+              <div class="flex gap-2">
+                <button id="da-prev-page" type="button" class="btn-secondary px-3 py-1.5 text-xs" disabled>Previous</button>
+                <button id="da-next-page" type="button" class="btn-secondary px-3 py-1.5 text-xs" disabled>Next</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Right Sidebar (3 cols) -->
+          <aside class="space-y-5 xl:col-span-3">
+            <!-- Allocation Policies Accordion Card -->
+            <div class="glass-card dash-enter dash-delay-4 space-y-3 rounded-[24px] p-5">
+              <div>
+                <p class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">Compliance Framework</p>
+                <h3 class="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">Allocation Policies</h3>
+              </div>
+
+              <!-- Accordion 1: Target Thresholds -->
+              <div class="overflow-hidden rounded-2xl border border-emerald-200/70 bg-emerald-50/45 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+                <button type="button" class="da-accordion-toggle flex w-full items-center justify-between gap-2 px-3.5 py-3 text-left" data-target="policy-target">
+                  <span class="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="9" />
+                      <circle cx="12" cy="12" r="4" />
+                    </svg>
+                    Target Thresholds
+                  </span>
+                  <svg class="collapsible-chevron h-3.5 w-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                </button>
+                <div id="policy-target" class="da-accordion-body">
+                  <div>
+                    <p class="px-3.5 pb-3 text-[11px] leading-relaxed text-emerald-900/80 dark:text-emerald-200/80">
+                      Standard work ratios compute off an 8-hour target timeline model per cycle interval.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Accordion 2: Break Overruns -->
+              <div class="overflow-hidden rounded-2xl border border-amber-200/70 bg-amber-50/45 dark:border-amber-500/20 dark:bg-amber-500/10">
+                <button type="button" class="da-accordion-toggle flex w-full items-center justify-between gap-2 px-3.5 py-3 text-left" data-target="policy-overruns">
+                  <span class="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-300">
+                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                    </svg>
+                    Break Overruns
+                  </span>
+                  <svg class="collapsible-chevron h-3.5 w-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                </button>
+                <div id="policy-overruns" class="da-accordion-body">
+                  <div>
+                    <p class="px-3.5 pb-3 text-[11px] leading-relaxed text-amber-900/80 dark:text-amber-200/80">
+                      Exceeding meal time allowances (30m each) or personal bio allocations (20m total) outputs automatic flag metrics.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Vibrant Analytics Snapshot Card -->
+            <div class="dash-enter dash-delay-5 relative overflow-hidden rounded-[24px] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 p-5 text-white shadow-xl shadow-indigo-500/25">
+              <div class="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/15 blur-2xl animate-pulse"></div>
+              <div class="pointer-events-none absolute -bottom-10 -left-8 h-28 w-28 rounded-full bg-pink-400/20 blur-2xl"></div>
+
+              <div class="relative">
+                <h3 class="text-sm font-bold tracking-tight">Analytics Snapshot</h3>
+                <p class="mt-1 text-[11px] leading-relaxed text-indigo-100/90">
+                  Track your daily punch intervals, break buffers, and efficiency ratios across the selected month.
+                </p>
+
+                <!-- Mini Donut Chart + Live Stats -->
+                <div class="mt-4 flex items-center gap-3.5 rounded-2xl bg-white/10 p-3 backdrop-blur-sm ring-1 ring-inset ring-white/15">
+                  <div class="relative flex h-16 w-16 shrink-0 items-center justify-center">
+                    <svg class="h-full w-full -rotate-90" viewBox="0 0 64 64">
+                      <circle cx="32" cy="32" r="25" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="6" />
+                      <circle id="snap-donut-arc" cx="32" cy="32" r="25" fill="none" stroke="#6EE7B7" stroke-width="6" stroke-linecap="round" stroke-dasharray="157.08" stroke-dashoffset="157.08" class="progress-ring-stroke" />
+                    </svg>
+                    <span id="snap-avg-eff" class="tabular-nums absolute text-xs font-extrabold">0%</span>
+                  </div>
+                  <div class="min-w-0 space-y-1 text-[11px]">
+                    <p class="font-semibold text-white/95">Avg Efficiency</p>
+                    <p class="text-indigo-100/80">Overrun: <strong id="snap-overrun-mins" class="tabular-nums text-amber-200">0m</strong></p>
+                    <p class="text-indigo-100/80">Streak: <strong id="snap-streak" class="tabular-nums text-emerald-200">0d</strong></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
+    </div>
+  </div>
 
-      <!-- Main Grid -->
-      <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <!-- Comprehensive Shift Ledger (9 cols) -->
-        <div class="rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-9">
-          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-6 py-4">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Comprehensive Shift Ledger</h2>
-              <p id="ledger-subtitle" class="text-xs text-slate-500">Showing operational days</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="da-year" class="input-field w-24 text-xs"></select>
-              <select id="da-month" class="input-field w-28 text-xs">
-                <option value="1">Jan</option>
-                <option value="2">Feb</option>
-                <option value="3">Mar</option>
-                <option value="4">Apr</option>
-                <option value="5">May</option>
-                <option value="6">Jun</option>
-                <option value="7">Jul</option>
-                <option value="8">Aug</option>
-                <option value="9">Sep</option>
-                <option value="10">Oct</option>
-                <option value="11">Nov</option>
-                <option value="12">Dec</option>
-              </select>
-              <input id="da-date" type="date" class="input-field w-36 text-xs" />
-              <button id="da-clear-date" type="button" class="btn-secondary px-2.5 py-1.5 text-xs">Clear</button>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead>
-                <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  <th class="px-6 py-3">Date Frame</th>
-                  <th class="px-4 py-3">Punch Interval</th>
-                  <th class="px-4 py-3">Allocation Metrics &amp; Buffers</th>
-                  <th class="px-4 py-3">Leave Status</th>
-                  <th class="px-4 py-3">Efficiency Ratio</th>
-                  <th class="px-6 py-3 text-right">State Evaluation</th>
-                </tr>
-              </thead>
-              <tbody id="da-tbody" class="divide-y divide-slate-100">
-                <tr>
-                  <td colspan="6" class="px-6 py-8 text-center text-sm text-slate-400">Loading daily arrivals...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Pagination -->
-          <div class="flex items-center justify-between border-t border-slate-100 px-6 py-3">
-            <p id="da-pagination-info" class="text-xs text-slate-500">Page 1 of 1</p>
-            <div class="flex gap-2">
-              <button id="da-prev-page" type="button" class="btn-secondary px-3 py-1.5 text-xs" disabled>Previous</button>
-              <button id="da-next-page" type="button" class="btn-secondary px-3 py-1.5 text-xs" disabled>Next</button>
-            </div>
+  <!-- Overrun Explanation Popover Modal -->
+  <div id="overrun-popover" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm">
+    <div id="overrun-popover-panel" class="modal-spring w-full max-w-sm rounded-[22px] border border-rose-200/70 bg-white p-5 shadow-2xl dark:border-rose-500/30 dark:bg-slate-900" role="dialog" aria-modal="true">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/12 text-rose-600 dark:text-rose-400">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+            </svg>
+          </span>
+          <div>
+            <h4 class="text-sm font-bold text-slate-900 dark:text-white">Overrun Buffer Details</h4>
+            <p id="overrun-popover-date" class="tabular-nums text-[11px] text-slate-500 dark:text-slate-400">—</p>
           </div>
         </div>
-
-        <!-- Right Sidebar (3 cols) -->
-        <div class="space-y-4 xl:col-span-3">
-          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-            <div>
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Compliance Framework</p>
-              <h3 class="mt-0.5 text-sm font-bold text-slate-900">Allocation Policies</h3>
-            </div>
-            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
-              <p class="text-xs font-semibold text-emerald-700">Target Thresholds</p>
-              <p class="mt-1 text-[11px] text-slate-500">Standard work ratios compute off an 8-hour target timeline model per cycle interval.</p>
-            </div>
-            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
-              <p class="text-xs font-semibold text-amber-700">Break Overruns</p>
-              <p class="mt-1 text-[11px] text-slate-500">Exceeding meal time allowances or specialized personal allocations outputs automatic flag metrics.</p>
-            </div>
-          </div>
-
-          <div class="rounded-2xl bg-indigo-600 p-5 text-white shadow-sm">
-            <h3 class="text-sm font-bold">Analytics Snapshot</h3>
-            <p class="mt-1 text-xs text-indigo-100">
-              Track your daily punch intervals, break buffers, and efficiency ratios across the selected month.
-            </p>
-          </div>
-        </div>
+        <button id="overrun-popover-close" type="button" class="modal-close-btn flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300">&times;</button>
       </div>
-      </div>
+      <div id="overrun-popover-body" class="mt-4 space-y-2 text-xs"></div>
     </div>
   </div>
 
