@@ -92,6 +92,13 @@ function setupAutoUpdater() {
     mainWindow?.webContents.send("update:status", { status: "available", version: info.version });
   });
 
+  autoUpdater.on("download-progress", (progress) => {
+    mainWindow?.webContents.send("update:status", {
+      status: "downloading",
+      percent: Math.round(progress.percent || 0)
+    });
+  });
+
   autoUpdater.on("update-downloaded", (info) => {
     mainWindow?.webContents.send("update:status", { status: "downloaded", version: info.version });
   });

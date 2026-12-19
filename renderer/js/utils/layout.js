@@ -124,18 +124,66 @@
       });
 
       if (window.electronAPI?.onUpdateStatus) {
+        let updateVersion = "";
+        const ensureWidget = () => {
+          if ($("#update-progress-widget").length === 0) {
+            $("body").append(`
+              <div id="update-progress-widget" class="fixed bottom-4 left-4 z-50 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p id="update-widget-title" class="truncate text-xs font-bold text-slate-900">Downloading update...</p>
+                    <p id="update-widget-sub" class="text-[11px] text-slate-500">Please wait</p>
+                  </div>
+                  <span id="update-widget-percent" class="shrink-0 text-xs font-bold text-brand-600">0%</span>
+                </div>
+                <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div id="update-widget-bar" class="h-full rounded-full bg-brand-600 transition-all duration-200" style="width: 0%"></div>
+                </div>
+                <button id="update-widget-restart" type="button" class="btn-primary mt-3 hidden w-full py-1.5 text-xs">
+                  Restart &amp; Install
+                </button>
+              </div>
+            `);
+            $("#update-widget-restart").on("click", async () => {
+              await window.electronAPI.installUpdate();
+            });
+          }
+        };
+
         window.electronAPI.onUpdateStatus(async (data) => {
           if (data.status === "available") {
-            window.UI.toast(`Update v${data.version} found. Downloading...`, "info");
+            updateVersion = data.version || "";
+            ensureWidget();
+            $("#update-widget-title").text(`Update v${updateVersion} available`);
+            $("#update-widget-sub").text("Starting download...");
+          } else if (data.status === "downloading") {
+            ensureWidget();
+            const pct = Math.min(100, Math.max(0, data.percent || 0));
+            $("#update-widget-title").text(
+              updateVersion ? `Downloading v${updateVersion}` : "Downloading update"
+            );
+            $("#update-widget-sub").text("Downloading in background...");
+            $("#update-widget-percent").text(`${pct}%`);
+            $("#update-widget-bar").css("width", `${pct}%`);
           } else if (data.status === "downloaded") {
+            updateVersion = data.version || updateVersion;
+            ensureWidget();
+            $("#update-widget-title").text(`Update v${updateVersion} ready`);
+            $("#update-widget-sub").text("Restart to finish installing");
+            $("#update-widget-percent").text("100%");
+            $("#update-widget-bar").css("width", "100%").removeClass("bg-brand-600").addClass("bg-emerald-500");
+            $("#update-widget-restart").removeClass("hidden");
+
             const restart = await window.UI.confirm({
               title: "Update Ready",
-              message: `Version ${data.version} has been downloaded. Restart now to install?`,
+              message: `Version ${updateVersion} has been downloaded. Restart now to install?`,
               confirmText: "Restart & Update"
             });
             if (restart) {
               await window.electronAPI.installUpdate();
             }
+          } else if (data.status === "error") {
+            $("#update-progress-widget").remove();
           }
         });
       }

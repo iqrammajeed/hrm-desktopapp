@@ -22,13 +22,13 @@
     "tailwindcss": "^3.4.17"
   },
   "build": {
-    "appId": "com.modernhrm.desktop",
+    "appId": "com.voctrum.desktop",
     "productName": "Modern HRM",
     "publish": [
       {
         "provider": "github",
-        "owner": "YOUR_GITHUB_USERNAME",
-        "repo": "YOUR_REPO_NAME"
+        "owner": "iqrammajeed",
+        "repo": "hrm-desktopapp"
       }
     ],
     "directories": {
