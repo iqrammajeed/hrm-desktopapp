@@ -191,9 +191,10 @@ $(async function () {
         <p class="mt-0.5 text-xs text-slate-500">Enter your email and 6 or 8 digit PIN.</p>
       </div>
       <div id="login-pin-error" class="hidden rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600"></div>
-      <div>
+      <div class="relative">
         <label for="pin-email" class="mb-1 block text-xs font-semibold text-slate-700">Work Email</label>
-        <input id="pin-email" type="email" required placeholder="you@voctrum.com" class="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+        <input id="pin-email" type="email" required autocomplete="off" placeholder="you@voctrum.com" class="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+        <div id="pin-email-suggestions" class="absolute left-0 right-0 z-30 mt-1 hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg"></div>
       </div>
       <div>
         <label for="pin-code" class="mb-1 block text-xs font-semibold text-slate-700">PIN (6 or 8 digits)</label>
@@ -203,6 +204,42 @@ $(async function () {
       <button id="login-pin-back" type="button" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">&larr; Back to password login</button>
     </form>
   `);
+
+  // Reuse saved-email quick-add suggestions on PIN email field
+  function renderPinSuggestions(query) {
+    const $pinSug = $("#pin-email-suggestions");
+    const q = (query || "").trim().toLowerCase();
+    const matches = getSavedEmails().filter((e) => (!q || e.toLowerCase().includes(q)) && e.toLowerCase() !== q);
+    if (matches.length === 0) {
+      $pinSug.addClass("hidden").empty();
+      return;
+    }
+    $pinSug.empty();
+    matches.forEach((m) => {
+      const $item = $(`
+        <button type="button" class="pin-email-suggestion-item flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700">
+          <svg class="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          <span class="truncate"></span>
+        </button>
+      `);
+      $item.find("span").text(m);
+      $item.on("mousedown", (e) => {
+        e.preventDefault();
+        $("#pin-email").val(m);
+        $pinSug.addClass("hidden").empty();
+        $("#pin-code").focus();
+      });
+      $pinSug.append($item);
+    });
+    $pinSug.removeClass("hidden");
+  }
+
+  $("#pin-email").on("focus input", function () {
+    renderPinSuggestions($(this).val());
+  });
+  $("#pin-email").on("blur", () => {
+    setTimeout(() => $("#pin-email-suggestions").addClass("hidden"), 150);
+  });
 
   $("#btn-show-pin-login").on("click", () => {
     $("#pin-email").val($("#email").val().trim());
