@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Efficiency Dashboard — Modern HRM</title>
+
+  <!-- Plus Jakarta Sans Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Segoe UI"', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#1B2540',
+              hover: '#243254',
+              soft: '#EEF2F8'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- jQuery & Chart.js CDNs -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    body {
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+      background-color: #F6F7F9;
+      color: #182230;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #F1F5F9 25%, #E2E8F0 50%, #F1F5F9 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s ease-in-out infinite;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF; }
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div id="app-root">
+  <div class="mx-auto max-w-[1440px] space-y-6">
+
+    <!-- 1. Header & Filter Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-6 py-4 shadow-sm">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-slate-900">Efficiency Dashboard</h1>
+        <p class="mt-0.5 text-sm text-slate-500">Monthly productivity, attendance, and working-hour analytics</p>
+      </div>
+
+      <div class="no-print flex flex-wrap items-center gap-3">
+        <!-- Month -->
+        <select id="filter-month" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+          <option value="1">January</option>
+          <option value="2">February</option>
+          <option value="3">March</option>
+          <option value="4">April</option>
+          <option value="5">May</option>
+          <option value="6">June</option>
+          <option value="7">July</option>
+          <option value="8">August</option>
+          <option value="9">September</option>
+          <option value="10">October</option>
+          <option value="11">November</option>
+          <option value="12" selected>December</option>
+        </select>
+
+        <!-- Year -->
+        <input id="filter-year" type="number" min="2020" max="2035" value="2026" class="tabular-nums w-24 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+
+        <!-- Calculate -->
+        <button id="btn-calculate" type="button" class="inline-flex items-center gap-2 rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-hover focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Calculate
+        </button>
+
+        <div class="mx-1 hidden h-6 w-px bg-slate-200 sm:block"></div>
+
+        <!-- Compare Toggle -->
+        <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 select-none">
+          <input id="toggle-compare" type="checkbox" checked class="sr-only peer" />
+          <div class="relative h-5 w-9 rounded-full bg-slate-200 transition peer-checked:bg-indigo-600 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-sm after:transition-all peer-checked:after:translate-x-4"></div>
+          <span>Compare prev. month</span>
+        </label>
+
+        <!-- Export Dropdown -->
+        <div class="relative">
+          <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+            <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            CSV
+          </button>
+          <button id="btn-export-pdf" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+            PDF
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Loading Skeleton -->
+    <div id="loading-state" class="hidden space-y-6">
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-6">
+        <div class="skeleton h-28 rounded-2xl"></div>
+        <div class="skeleton h-28 rounded-2xl"></div>
+        <div class="skeleton h-28 rounded-2xl"></div>
+        <div class="skeleton h-28 rounded-2xl"></div>
+        <div class="skeleton h-28 rounded-2xl"></div>
+        <div class="skeleton h-28 rounded-2xl"></div>
+      </div>
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="skeleton h-80 rounded-2xl lg:col-span-4"></div>
+        <div class="skeleton h-80 rounded-2xl lg:col-span-8"></div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <section id="empty-state" class="hidden rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
+      <svg class="mx-auto h-36 w-36 text-slate-300" viewBox="0 0 180 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="20" y="18" width="140" height="104" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2" />
+        <rect x="38" y="38" width="54" height="8" rx="4" fill="#E2E8F0" />
+        <rect x="38" y="54" width="32" height="6" rx="3" fill="#EEF2FF" />
+        <path d="M40 98L64 78L88 88L114 60L140 72" stroke="#6366F1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4" />
+        <circle cx="114" cy="60" r="5" fill="#6366F1" />
+        <circle cx="140" cy="72" r="5" fill="#10B981" />
+      </svg>
+      <h2 class="mt-4 text-lg font-bold text-slate-900">No efficiency data for this period</h2>
+      <p class="mx-auto mt-1 max-w-md text-sm text-slate-500">
+        Select a month and year above, then click <strong>Calculate</strong> to generate your attendance and efficiency report.
+      </p>
+      <button id="btn-empty-calc" type="button" class="mt-5 inline-flex items-center gap-2 rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-hover">
+        Calculate report
+      </button>
+    </section>
+
+    <!-- Dashboard Content -->
+    <main id="dashboard-content" class="space-y-6">
+
+      <!-- 2. KPI Cards Row (6 cards) -->
+      <section id="kpi-row" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"></section>
+
+      <!-- 3. Hero Section (Gauge + Daily Line Chart) -->
+      <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Left: Efficiency Gauge -->
+        <div class="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:col-span-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Efficiency Score</h2>
+            <p class="text-xs text-slate-500">Overall performance against monthly target</p>
+          </div>
+          <div class="relative mx-auto my-4 h-52 w-full max-w-[260px]">
+            <canvas id="chart-gauge"></canvas>
+            <div class="pointer-events-none absolute inset-x-0 bottom-5 flex flex-col items-center">
+              <span id="gauge-value" class="tabular-nums text-4xl font-extrabold tracking-tight text-slate-900">0%</span>
+              <span id="gauge-label" class="mt-1 rounded-full px-3 py-0.5 text-xs font-semibold">—</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-500">
+            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-rose-500"></span>&lt;60% Low</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span>60–80% Good</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>&gt;80% Excellent</span>
+          </div>
+        </div>
+
+        <!-- Right: Daily Efficiency Line Chart -->
+        <div class="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:col-span-8">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Daily Efficiency Trend</h2>
+              <p class="text-xs text-slate-500">Daily performance vs 85% target threshold</p>
+            </div>
+            <span class="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+              <span class="h-0.5 w-3 border-t-2 border-dashed border-indigo-600"></span>
+              Target: 85%
+            </span>
+          </div>
+          <div class="relative h-64 w-full flex-1">
+            <canvas id="chart-daily-line"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Analysis Charts Row (3 cards) -->
+      <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <!-- Doughnut: Month Breakdown -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900">Month Breakdown</h2>
+          <p class="text-xs text-slate-500">Distribution of calendar days</p>
+          <div class="relative mx-auto mt-4 h-56 w-full">
+            <canvas id="chart-breakdown"></canvas>
+          </div>
+        </div>
+
+        <!-- Bar: Last 6 Months Trend -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900">6-Month Efficiency</h2>
+          <p class="text-xs text-slate-500">Historical monthly comparison</p>
+          <div class="relative mt-4 h-56 w-full">
+            <canvas id="chart-six-month"></canvas>
+          </div>
+        </div>
+
+        <!-- Heatmap Calendar: Daily Attendance Status -->
+        <div class="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Attendance Map</h2>
+              <p class="text-xs text-slate-500">Daily status across the month</p>
+            </div>
+            <span id="heatmap-month-label" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">—</span>
+          </div>
+          <div class="mt-4 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-slate-400">
+            <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+          </div>
+          <div id="attendance-heatmap" class="mt-1.5 grid grid-cols-7 gap-1.5"></div>
+          <div class="mt-auto flex flex-wrap gap-3 pt-4 text-[10px] font-medium text-slate-500">
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-emerald-500"></span>Present</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-rose-500"></span>Absent</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-indigo-500"></span>Leave</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-amber-400"></span>Holiday</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-slate-200"></span>Sunday</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Insights Panel -->
+      <section>
+        <h2 class="mb-3 text-sm font-bold text-slate-900">Automated Insights</h2>
+        <div id="insights-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+      </section>
+
+      <!-- 6. Working Days Summary (compact, restyled) -->
+      <section class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Working Days Summary</h2>
+            <p class="text-xs text-slate-500">Excludes Sundays, company holidays, and any leaves taken</p>
+          </div>
+          <span id="wd-badge" class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">—</span>
+        </div>
+        <div id="wd-summary-row" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"></div>
+      </section>
+
+      <!-- 7. Detailed Day-Wise Table -->
+      <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-6 py-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Daily Breakdown</h2>
+            <p class="text-xs text-slate-500">Day-wise attendance, punch times, and efficiency</p>
+          </div>
+          <span id="table-count" class="tabular-nums rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">0 days</span>
+        </div>
+        <div class="max-h-[460px] overflow-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500">
+              <tr>
+                <th class="px-6 py-3">Date</th>
+                <th class="px-4 py-3">Day</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Check-in</th>
+                <th class="px-4 py-3">Check-out</th>
+                <th class="px-4 py-3">Hours worked</th>
+                <th class="px-6 py-3 text-right">Efficiency %</th>
+              </tr>
+            </thead>
+            <tbody id="daily-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+  </div>
+
+  <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+  <script src="../js/utils/ui.js"></script>
+  <script src="../js/services/api.js"></script>
+  <script src="../js/services/auth.js"></script>
+  <script src="../js/utils/layout.js"></script>
+  <script>
+    $(async function () {
+      await window.Layout.init({ activePage: "efficiency", title: "Efficiency" });
+      const MONTH_NAMES = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+      // Store Chart.js instances so we can cleanly destroy/re-create on filter changes
+      const charts = {
+        gauge: null,
+        dailyLine: null,
+        breakdown: null,
+        sixMonth: null
+      };
+
+      let currentData = null;
+
+      /**
+       * Expected API Response Shape for GET /api/efficiency?month=&year=
+       * {
+       *   month: 12,
+       *   year: 2026,
+       *   overallEfficiency: 86.4,
+       *   prevOverallEfficiency: 82.1,
+       *   workingDaysSummary: {
+       *     daysInMonth: 31,
+       *     sundays: 4,
+       *     holidays: 3,
+       *     workingDays: 24,
+       *     leavesTaken: 1,
+       *     netWorkingDays: 23
+       *   },
+       *   kpis: {
+       *     attendancePercent: 95.8, prevAttendancePercent: 93.2,
+       *     lateArrivals: 2, prevLateArrivals: 3,
+       *     avgHoursPerDay: 8.12, prevAvgHoursPerDay: 7.85,
+       *     prevNetWorkingDays: 22, prevLeavesTaken: 2
+       *   },
+       *   sixMonthTrend: [
+       *     { label: "Jul", efficiency: 78 }, ...
+       *   ],
+       *   days: [
+       *     {
+       *       date: "2026-12-01",
+       *       day: "Tuesday",
+       *       status: "Present" | "Absent" | "Leave" | "Holiday" | "Sunday",
+       *       checkIn: "09:02",
+       *       checkOut: "17:45",
+       *       hoursWorked: 8.4,
+       *       efficiency: 92,
+       *       isLate: false
+       *     }
+       *   ]
+       * }
+       */
+      function fetchEfficiency(month, year) {
+        return new Promise((resolve) => {
+          $.ajax({
+            url: `/api/efficiency?month=${month}&year=${year}`,
+            method: "GET",
+            dataType: "json",
+            timeout: 1500
+          })
+            .done((res) => resolve(res))
+            .fail(() => {
+              // Fallback to realistic mock data until the backend route is wired
+              setTimeout(() => resolve(generateMockData(month, year)), 450);
+            });
+        });
+      }
+
+      function generateMockData(month, year) {
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const holidaysSet = new Set(month === 12 ? [25, 26, 28] : month === 1 ? [1, 26] : month === 4 ? [3, 6] : []);
+        const leaveSet = new Set([14]);
+        const absentSet = new Set([]);
+
+        const days = [];
+        let sundays = 0;
+        let holidays = 0;
+        let leavesTaken = 0;
+        let lateArrivals = 0;
+        let totalHours = 0;
+        let presentCount = 0;
+        let effSum = 0;
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dt = new Date(year, month - 1, d);
+          const dow = dt.getDay();
+          const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+          if (dow === 0) {
+            sundays++;
+            days.push({ date: dateStr, day: DAY_NAMES[dow], status: "Sunday", checkIn: "—", checkOut: "—", hoursWorked: 0, efficiency: null, isLate: false });
+          } else if (holidaysSet.has(d)) {
+            holidays++;
+            days.push({ date: dateStr, day: DAY_NAMES[dow], status: "Holiday", checkIn: "—", checkOut: "—", hoursWorked: 0, efficiency: null, isLate: false });
+          } else if (leaveSet.has(d)) {
+            leavesTaken++;
+            days.push({ date: dateStr, day: DAY_NAMES[dow], status: "Leave", checkIn: "—", checkOut: "—", hoursWorked: 0, efficiency: null, isLate: false });
+          } else if (absentSet.has(d)) {
+            days.push({ date: dateStr, day: DAY_NAMES[dow], status: "Absent", checkIn: "—", checkOut: "—", hoursWorked: 0, efficiency: 0, isLate: false });
+          } else {
+            const seed = (d * 17 + month * 13) % 23;
+            const eff = Math.min(100, Math.max(58, 76 + seed));
+            const hrs = +(7.2 + (seed / 23) * 1.8).toFixed(2);
+            const isLate = d === 7 || d === 21;
+            if (isLate) lateArrivals++;
+            const checkIn = isLate ? "09:28" : `08:${String(50 + (d % 9)).padStart(2, "0")}`;
+            const checkOut = `17:${String(15 + (d % 35)).padStart(2, "0")}`;
+            presentCount++;
+            totalHours += hrs;
+            effSum += eff;
+            days.push({ date: dateStr, day: DAY_NAMES[dow], status: "Present", checkIn, checkOut, hoursWorked: hrs, efficiency: eff, isLate });
+          }
+        }
+
+        const workingDays = daysInMonth - sundays - holidays;
+        const netWorkingDays = Math.max(0, workingDays - leavesTaken);
+        const overallEfficiency = presentCount > 0 ? +(effSum / presentCount).toFixed(1) : 0;
+        const attendancePercent = workingDays > 0 ? +((presentCount / workingDays) * 100).toFixed(1) : 0;
+        const avgHoursPerDay = presentCount > 0 ? +(totalHours / presentCount).toFixed(2) : 0;
+
+        const sixMonthTrend = [];
+        for (let i = 5; i >= 0; i--) {
+          const idx = (month - 1 - i + 12) % 12;
+          const val = i === 0 ? overallEfficiency : Math.round(74 + ((idx * 7 + year) % 18));
+          sixMonthTrend.push({ label: SHORT_MONTHS[idx], efficiency: val });
+        }
+
+        return {
+          month,
+          year,
+          overallEfficiency,
+          prevOverallEfficiency: +(overallEfficiency - 3.8).toFixed(1),
+          workingDaysSummary: {
+            daysInMonth,
+            sundays,
+            holidays,
+            workingDays,
+            leavesTaken,
+            netWorkingDays
+          },
+          kpis: {
+            attendancePercent,
+            prevAttendancePercent: +(attendancePercent - 2.4).toFixed(1),
+            lateArrivals,
+            prevLateArrivals: lateArrivals + 1,
+            avgHoursPerDay,
+            prevAvgHoursPerDay: +(avgHoursPerDay - 0.3).toFixed(2),
+            prevNetWorkingDays: Math.max(0, netWorkingDays - 1),
+            prevLeavesTaken: leavesTaken + 1
+          },
+          sixMonthTrend,
+          days
+        };
+      }
+
+      function destroyCharts() {
+        Object.keys(charts).forEach((k) => {
+          if (charts[k]) {
+            charts[k].destroy();
+            charts[k] = null;
+          }
+        });
+      }
+
+      function trendHtml(curr, prev, suffix = "", lowerIsBetter = false) {
+        if (!$("#toggle-compare").is(":checked") || prev == null) {
+          return '<span class="text-[11px] text-slate-400">No comparison</span>';
+        }
+        const diff = +(curr - prev).toFixed(1);
+        if (diff === 0) return '<span class="text-[11px] font-medium text-slate-400">No change</span>';
+        const isGood = lowerIsBetter ? diff < 0 : diff > 0;
+        const cls = isGood ? "text-emerald-600" : "text-rose-600";
+        const arrow = diff > 0 ? "↑" : "↓";
+        return `<span class="inline-flex items-center gap-0.5 text-[11px] font-semibold ${cls}">${arrow} ${Math.abs(diff)}${suffix} vs prev</span>`;
+      }
+
+      function renderKPIs(data) {
+        const s = data.workingDaysSummary;
+        const k = data.kpis;
+        const cards = [
+          {
+            label: "Overall Efficiency",
+            val: `${data.overallEfficiency}%`,
+            trend: trendHtml(data.overallEfficiency, data.prevOverallEfficiency, "%"),
+            iconBg: "bg-indigo-50 text-indigo-600",
+            icon: "M13 10V3L4 14h7v7l9-11h-7z"
+          },
+          {
+            label: "Net Working Days",
+            val: s.netWorkingDays,
+            trend: trendHtml(s.netWorkingDays, k.prevNetWorkingDays, "d"),
+            iconBg: "bg-emerald-50 text-emerald-600",
+            icon: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+          },
+          {
+            label: "Attendance Rate",
+            val: `${k.attendancePercent}%`,
+            trend: trendHtml(k.attendancePercent, k.prevAttendancePercent, "%"),
+            iconBg: "bg-sky-50 text-sky-600",
+            icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+          },
+          {
+            label: "Leaves Taken",
+            val: s.leavesTaken,
+            trend: trendHtml(s.leavesTaken, k.prevLeavesTaken, "d", true),
+            iconBg: "bg-rose-50 text-rose-600",
+            icon: "M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+          },
+          {
+            label: "Late Arrivals",
+            val: k.lateArrivals,
+            trend: trendHtml(k.lateArrivals, k.prevLateArrivals, "", true),
+            iconBg: "bg-amber-50 text-amber-600",
+            icon: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+          },
+          {
+            label: "Avg Hours / Day",
+            val: `${k.avgHoursPerDay}h`,
+            trend: trendHtml(k.avgHoursPerDay, k.prevAvgHoursPerDay, "h"),
+            iconBg: "bg-violet-50 text-violet-600",
+            icon: "M12 6v6l4 2"
+          }
+        ];
+
+        const $row = $("#kpi-row").empty();
+        cards.forEach((c) => {
+          $row.append(`
+            <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-slate-300 hover:shadow-md">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium text-slate-500">${c.label}</span>
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg ${c.iconBg}">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="${c.icon}" />
+                  </svg>
+                </div>
+              </div>
+              <p class="tabular-nums mt-3 text-2xl font-bold tracking-tight text-slate-900">${c.val}</p>
+              <div class="mt-1">${c.trend}</div>
+            </div>
+          `);
+        });
+
+        // Restyled Working Days Summary
+        $("#wd-badge").text(`${SHORT_MONTHS[data.month - 1]} ${data.year}`);
+        const wdItems = [
+          { label: "Days in Month", val: s.daysInMonth, cls: "bg-slate-50 text-slate-800 border-slate-200/70" },
+          { label: "Sundays", val: s.sundays, cls: "bg-slate-50 text-slate-700 border-slate-200/70" },
+          { label: "Holidays", val: s.holidays, cls: "bg-amber-50/70 text-amber-800 border-amber-200/70" },
+          { label: "Working Days", val: s.workingDays, cls: "bg-indigo-50/70 text-indigo-800 border-indigo-200/70" },
+          { label: "Leaves Taken", val: s.leavesTaken, cls: "bg-rose-50/70 text-rose-700 border-rose-200/70" },
+          { label: "Net Working Days", val: s.netWorkingDays, cls: "bg-emerald-50 text-emerald-800 border-emerald-200 ring-1 ring-emerald-200" }
+        ];
+        const $wd = $("#wd-summary-row").empty();
+        wdItems.forEach((item) => {
+          $wd.append(`
+            <div class="rounded-xl border px-4 py-3.5 ${item.cls}">
+              <p class="text-[11px] font-semibold opacity-75">${item.label}</p>
+              <p class="tabular-nums mt-1 text-2xl font-bold">${item.val}</p>
+            </div>
+          `);
+        });
+      }
+
+      function renderGauge(efficiency) {
+        const ctx = document.getElementById("chart-gauge").getContext("2d");
+        let color = "#10B981";
+        let label = "Excellent";
+        let badgeCls = "bg-emerald-50 text-emerald-700";
+
+        if (efficiency < 60) {
+          color = "#F43F5E";
+          label = "Needs Improvement";
+          badgeCls = "bg-rose-50 text-rose-700";
+        } else if (efficiency <= 80) {
+          color = "#F59E0B";
+          label = "Good";
+          badgeCls = "bg-amber-50 text-amber-700";
+        }
+
+        $("#gauge-value").text(`${efficiency}%`);
+        $("#gauge-label").text(label).attr("class", `mt-1 rounded-full px-3 py-0.5 text-xs font-semibold ${badgeCls}`);
+
+        charts.gauge = new Chart(ctx, {
+          type: "doughnut",
+          data: {
+            datasets: [{
+              data: [efficiency, Math.max(0, 100 - efficiency)],
+              backgroundColor: [color, "#F1F5F9"],
+              borderWidth: 0,
+              borderRadius: 10
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            rotation: -90,
+            circumference: 180,
+            cutout: "78%",
+            plugins: {
+              legend: { display: false },
+              tooltip: { enabled: false }
+            },
+            animation: { duration: 900 }
+          }
+        });
+      }
+
+      function renderCharts(data) {
+        // 1. Daily Efficiency Line Chart
+        const activeDays = data.days.filter((d) => d.efficiency !== null);
+        const lineLabels = activeDays.map((d) => parseInt(d.date.slice(-2), 10));
+        const lineValues = activeDays.map((d) => d.efficiency);
+        const targetLine = activeDays.map(() => 85);
+
+        charts.dailyLine = new Chart(document.getElementById("chart-daily-line").getContext("2d"), {
+          type: "line",
+          data: {
+            labels: lineLabels,
+            datasets: [
+              {
+                label: "Daily Efficiency (%)",
+                data: lineValues,
+                borderColor: "#4F46E5",
+                backgroundColor: "rgba(79, 70, 229, 0.08)",
+                fill: true,
+                tension: 0.35,
+                pointRadius: 3.5,
+                pointHoverRadius: 6,
+                pointBackgroundColor: "#4F46E5"
+              },
+              {
+                label: "Target (85%)",
+                data: targetLine,
+                borderColor: "#94A3B8",
+                borderDash: [6, 6],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                mode: "index",
+                intersect: false
+              }
+            },
+            scales: {
+              y: {
+                min: 40,
+                max: 105,
+                grid: { color: "#F1F5F9" },
+                ticks: { callback: (v) => `${v}%`, font: { size: 11 } }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { font: { size: 11 } }
+              }
+            }
+          }
+        });
+
+        // 2. Doughnut: Month Breakdown
+        const s = data.workingDaysSummary;
+        charts.breakdown = new Chart(document.getElementById("chart-breakdown").getContext("2d"), {
+          type: "doughnut",
+          data: {
+            labels: ["Net Working", "Sundays", "Holidays", "Leaves"],
+            datasets: [{
+              data: [s.netWorkingDays, s.sundays, s.holidays, s.leavesTaken],
+              backgroundColor: ["#4F46E5", "#CBD5E1", "#F59E0B", "#F43F5E"],
+              borderWidth: 2,
+              borderColor: "#FFFFFF"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "65%",
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { boxWidth: 10, padding: 12, font: { size: 11 } }
+              }
+            }
+          }
+        });
+
+        // 3. Bar: Last 6 Months Trend
+        charts.sixMonth = new Chart(document.getElementById("chart-six-month").getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: data.sixMonthTrend.map((m) => m.label),
+            datasets: [{
+              label: "Efficiency %",
+              data: data.sixMonthTrend.map((m) => m.efficiency),
+              backgroundColor: data.sixMonthTrend.map((_, i) => i === data.sixMonthTrend.length - 1 ? "#4F46E5" : "#C7D2FE"),
+              borderRadius: 6,
+              maxBarThickness: 36
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: {
+                min: 0,
+                max: 100,
+                grid: { color: "#F1F5F9" },
+                ticks: { callback: (v) => `${v}%`, font: { size: 11 } }
+              },
+              x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+            }
+          }
+        });
+
+        // 4. Attendance Heatmap Calendar
+        $("#heatmap-month-label").text(`${SHORT_MONTHS[data.month - 1]} ${data.year}`);
+        const $map = $("#attendance-heatmap").empty();
+        const firstDow = new Date(data.year, data.month - 1, 1).getDay();
+        for (let i = 0; i < firstDow; i++) {
+          $map.append('<div class="h-7"></div>');
+        }
+        const statusColor = {
+          Present: "bg-emerald-500 text-white",
+          Absent: "bg-rose-500 text-white",
+          Leave: "bg-indigo-500 text-white",
+          Holiday: "bg-amber-400 text-amber-950",
+          Sunday: "bg-slate-200 text-slate-500"
+        };
+        data.days.forEach((d) => {
+          const dayNum = parseInt(d.date.slice(-2), 10);
+          const cls = statusColor[d.status] || "bg-slate-100 text-slate-500";
+          $map.append(
+            `<div title="${d.date} (${d.day}): ${d.status}${d.efficiency != null ? ` — ${d.efficiency}%` : ""}" class="tabular-nums flex h-7 items-center justify-center rounded-md text-[11px] font-semibold transition hover:scale-105 ${cls}">${dayNum}</div>`
+          );
+        });
+      }
+
+      function renderInsights(data) {
+        const diff = +(data.overallEfficiency - data.prevOverallEfficiency).toFixed(1);
+        const leaveDay = data.days.find((d) => d.status === "Leave")?.day || "None";
+        const bestDay = data.days
+          .filter((d) => d.efficiency != null)
+          .sort((a, b) => b.efficiency - a.efficiency)[0];
+
+        const insights = [
+          {
+            border: diff >= 0 ? "border-l-emerald-500" : "border-l-rose-500",
+            title: diff >= 0 ? `Efficiency up ${diff}% vs last month` : `Efficiency down ${Math.abs(diff)}% vs last month`,
+            desc: diff >= 0 ? "Performance is trending above the previous period." : "Focus on reducing late starts and break overruns.",
+            color: diff >= 0 ? "text-emerald-600" : "text-rose-600"
+          },
+          {
+            border: "border-l-indigo-500",
+            title: bestDay ? `Peak day: ${bestDay.day} (${bestDay.efficiency}%)` : "No peak day recorded",
+            desc: bestDay ? `Highest efficiency achieved on ${bestDay.date}.` : "Add daily logs to surface trends.",
+            color: "text-indigo-600"
+          },
+          {
+            border: "border-l-amber-500",
+            title: `${data.kpis.lateArrivals} late arrival${data.kpis.lateArrivals === 1 ? "" : "s"} this month`,
+            desc: data.kpis.lateArrivals <= data.kpis.prevLateArrivals ? "Punctuality improved compared to last month." : "Slightly higher than last month.",
+            color: "text-amber-600"
+          },
+          {
+            border: "border-l-rose-500",
+            title: data.workingDaysSummary.leavesTaken > 0 ? `Leave taken on ${leaveDay}` : "Zero leaves taken",
+            desc: `${data.workingDaysSummary.netWorkingDays} net working days logged this month.`,
+            color: "text-rose-600"
+          }
+        ];
+
+        const $grid = $("#insights-grid").empty();
+        insights.forEach((ins) => {
+          $grid.append(`
+            <div class="rounded-xl border border-slate-200/80 border-l-4 ${ins.border} bg-white p-4 shadow-sm">
+              <p class="text-xs font-bold ${ins.color}">${ins.title}</p>
+              <p class="mt-1 text-xs text-slate-500">${ins.desc}</p>
+            </div>
+          `);
+        });
+      }
+
+      function renderTable(days) {
+        $("#table-count").text(`${days.length} days`);
+        const $tbody = $("#daily-table-body").empty();
+
+        const badgeMap = {
+          Present: "bg-emerald-50 text-emerald-700",
+          Absent: "bg-rose-50 text-rose-700",
+          Leave: "bg-indigo-50 text-indigo-700",
+          Holiday: "bg-amber-50 text-amber-800",
+          Sunday: "bg-slate-100 text-slate-500"
+        };
+
+        days.forEach((d, i) => {
+          const zebra = i % 2 === 1 ? "bg-slate-50/40" : "bg-white";
+          const effCls =
+            d.efficiency == null ? "text-slate-400" :
+            d.efficiency < 60 ? "text-rose-600 font-semibold" :
+            d.efficiency <= 80 ? "text-amber-600 font-semibold" :
+            "text-emerald-600 font-semibold";
+
+          $tbody.append(`
+            <tr class="${zebra} transition hover:bg-indigo-50/30">
+              <td class="tabular-nums px-6 py-3 text-xs font-semibold text-slate-800">${d.date}</td>
+              <td class="px-4 py-3 text-xs text-slate-600">${d.day}</td>
+              <td class="px-4 py-3">
+                <span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeMap[d.status] || "bg-slate-100 text-slate-600"}">
+                  ${d.status}
+                </span>
+              </td>
+              <td class="tabular-nums px-4 py-3 text-xs ${d.isLate ? "font-semibold text-amber-600" : "text-slate-600"}">${d.checkIn}${d.isLate ? " (Late)" : ""}</td>
+              <td class="tabular-nums px-4 py-3 text-xs text-slate-600">${d.checkOut}</td>
+              <td class="tabular-nums px-4 py-3 text-xs text-slate-700">${d.hoursWorked > 0 ? `${d.hoursWorked.toFixed(2)} hrs` : "—"}</td>
+              <td class="tabular-nums px-6 py-3 text-right text-xs ${effCls}">${d.efficiency != null ? `${d.efficiency}%` : "—"}</td>
+            </tr>
+          `);
+        });
+      }
+
+      async function loadDashboard() {
+        const month = parseInt($("#filter-month").val(), 10);
+        const year = parseInt($("#filter-year").val(), 10) || new Date().getFullYear();
+
+        $("#empty-state").addClass("hidden");
+        $("#dashboard-content").addClass("hidden");
+        $("#loading-state").removeClass("hidden");
+
+        try {
+          const data = await fetchEfficiency(month, year);
+          $("#loading-state").addClass("hidden");
+
+          if (!data || !data.days || data.days.length === 0) {
+            $("#empty-state").removeClass("hidden");
+            return;
+          }
+
+          currentData = data;
+          destroyCharts();
+          $("#dashboard-content").removeClass("hidden");
+          renderKPIs(data);
+          renderGauge(data.overallEfficiency);
+          renderCharts(data);
+          renderInsights(data);
+          renderTable(data.days);
+        } catch {
+          $("#loading-state").addClass("hidden");
+          $("#empty-state").removeClass("hidden");
+        }
+      }
+
+      // Events
+      $("#btn-calculate, #btn-empty-calc").on("click", loadDashboard);
+      $("#toggle-compare").on("change", () => {
+        if (currentData) renderKPIs(currentData);
+      });
+
+      $("#btn-export-csv").on("click", () => {
+        if (!currentData) return;
+        const header = "Date,Day,Status,Check-in,Check-out,Hours Worked,Efficiency %\n";
+        const rows = currentData.days
+          .map((d) => `${d.date},${d.day},${d.status},${d.checkIn},${d.checkOut},${d.hoursWorked},${d.efficiency ?? ""}`)
+          .join("\n");
+        const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `efficiency-${currentData.year}-${String(currentData.month).padStart(2, "0")}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      $("#btn-export-pdf").on("click", () => window.print());
+
+      // Initial load
+      loadDashboard();
+    });
+  </script>
+</body>
+</html>

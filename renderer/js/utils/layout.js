@@ -5,7 +5,7 @@
     { id: "daily-arrival", label: "Daily Arrival", page: "daily-arrival.html" },
     { id: "leaves", label: "Leaves", page: "leaves.html" },
     { id: "support", label: "IT Support", page: "support.html" },
-    { id: "efficiency", label: "Efficiency", page: "efficiency.html" }
+    { id: "efficiency", label: "Efficiency", page: "efficiency-dashboard.html" }
   ];
 
   const Layout = {
