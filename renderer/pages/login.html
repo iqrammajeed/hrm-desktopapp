@@ -5,48 +5,225 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sign In — Modern HRM</title>
   <link rel="stylesheet" href="../css/output.css" />
+  <style>
+    .brand-grid {
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+  </style>
 </head>
-<body class="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-  <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
-    <div class="mb-6 text-center">
-      <img src="../../assets/logo.png" alt="Modern HRM" class="mx-auto mb-3 h-10 w-10 rounded-xl object-contain" />
-      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Modern HRM</h1>
-      <p class="mt-1 text-sm text-slate-500">Sign in to your workspace</p>
-    </div>
+<body class="min-h-screen bg-white text-ink">
+  <div class="grid min-h-screen grid-cols-1 lg:grid-cols-2">
 
-    <form id="login-form" class="space-y-4" novalidate>
-      <div>
-        <label for="email" class="mb-1 block text-sm font-medium text-slate-700">Email</label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autocomplete="email"
-          required
-          placeholder="you@company.com"
-          class="input-field"
-        />
+    <!-- Left Half: Sign-In Form -->
+    <section class="flex flex-col justify-between bg-white px-6 py-10 sm:px-12 lg:px-16">
+      <div class="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center">
+
+        <!-- Logo -->
+        <div class="mb-8">
+          <img
+            src="../../assets/logo.png"
+            alt="Voctrum"
+            class="h-16 w-auto max-w-[200px] object-contain object-left"
+          />
+        </div>
+
+        <!-- Heading -->
+        <div class="mb-7">
+          <h1 class="text-3xl font-bold tracking-tight text-slate-900">Welcome back</h1>
+          <p class="mt-2 text-sm text-slate-500">Sign in to your Modern HRM workspace</p>
+        </div>
+
+        <!-- Form -->
+        <form id="login-form" class="space-y-5" novalidate>
+          <!-- Email -->
+          <div>
+            <label for="email" class="mb-1.5 block text-xs font-semibold text-slate-700">Email address</label>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+              </span>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                required
+                placeholder="you@voctrum.com"
+                class="h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
+              />
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div>
+            <label for="password" class="mb-1.5 block text-xs font-semibold text-slate-700">Password</label>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+              </span>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+                placeholder="••••••••"
+                class="h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-11 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15"
+              />
+              <button
+                id="toggle-password"
+                type="button"
+                aria-label="Toggle password visibility"
+                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 transition hover:text-slate-600 focus:outline-none"
+              >
+                <svg id="eye-open" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <svg id="eye-closed" class="hidden h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Remember me & Forgot password -->
+          <div class="flex items-center justify-between text-xs">
+            <label class="inline-flex cursor-pointer items-center gap-2 text-slate-600 select-none">
+              <input id="remember-me" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Remember me</span>
+            </label>
+            <a href="#" id="forgot-password-link" class="font-semibold text-indigo-600 transition hover:text-indigo-700">
+              Forgot password?
+            </a>
+          </div>
+
+          <!-- Inline Error -->
+          <p id="login-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"></p>
+
+          <!-- Submit Button -->
+          <button
+            id="login-submit"
+            type="submit"
+            class="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-semibold text-white shadow-md shadow-brand-900/15 transition-all hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+          >
+            <svg id="login-spinner" class="hidden h-4 w-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span id="login-btn-text">Sign In</span>
+            <svg id="login-arrow" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </button>
+        </form>
       </div>
 
-      <div>
-        <label for="password" class="mb-1 block text-sm font-medium text-slate-700">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autocomplete="current-password"
-          required
-          placeholder="••••••••"
-          class="input-field"
-        />
+      <!-- Footer -->
+      <footer class="mx-auto mt-8 w-full max-w-[420px] text-xs text-slate-400">
+        &copy; 2026 Voctrum. All rights reserved.
+      </footer>
+    </section>
+
+    <!-- Right Half: Brand Showcase -->
+    <aside class="relative hidden overflow-hidden bg-gradient-to-br from-[#0F182B] via-[#1B2A4A] to-[#2E3A8C] p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
+      <div class="brand-grid pointer-events-none absolute inset-0"></div>
+      <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-indigo-500/25 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-accent-500/20 blur-3xl"></div>
+
+      <div class="relative z-10">
+        <div class="inline-flex rounded-2xl bg-white px-4 py-2.5 shadow-lg">
+          <img src="../../assets/logo.png" alt="Voctrum" class="h-8 w-auto object-contain" />
+        </div>
       </div>
 
-      <p id="login-error" class="hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600"></p>
+      <div class="relative z-10 my-auto space-y-8">
+        <div>
+          <h2 class="text-4xl font-bold leading-tight tracking-tight text-white">
+            Manage your people,<br />smarter.
+          </h2>
+          <p class="mt-4 max-w-md text-sm leading-relaxed text-indigo-100/80">
+            Track attendance, streamline leave approvals, and monitor daily efficiency from one unified desktop workspace.
+          </p>
+        </div>
 
-      <button id="login-submit" type="submit" class="btn-primary w-full py-2.5">
-        Sign In
-      </button>
-    </form>
+        <!-- Feature Highlights -->
+        <div class="space-y-4">
+          <div class="flex items-center gap-3.5">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-indigo-200">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-white">Attendance &amp; Leave</p>
+              <p class="text-xs text-indigo-200/75">Live punch tracking, break logs, and instant requests</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3.5">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-emerald-300">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-white">Payroll &amp; Efficiency</p>
+              <p class="text-xs text-indigo-200/75">Automated working days and monthly efficiency scoring</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3.5">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-amber-300">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-white">Reports &amp; Analytics</p>
+              <p class="text-xs text-indigo-200/75">Clear shift ledgers and exportable performance summaries</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Glassmorphism Stat Card -->
+        <div class="glass-card max-w-xs rounded-2xl p-5 shadow-xl">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-medium text-indigo-200">Team Attendance</p>
+              <p class="tabular-nums mt-0.5 text-2xl font-bold text-white">98.2%</p>
+            </div>
+            <span class="rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">+2.4%</span>
+          </div>
+          <div class="mt-4 flex items-end gap-1.5 h-10">
+            <div class="w-full rounded-t bg-white/25 h-5"></div>
+            <div class="w-full rounded-t bg-white/30 h-7"></div>
+            <div class="w-full rounded-t bg-white/40 h-6"></div>
+            <div class="w-full rounded-t bg-white/50 h-8"></div>
+            <div class="w-full rounded-t bg-emerald-400/90 h-10"></div>
+            <div class="w-full rounded-t bg-indigo-300/80 h-9"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative z-10 text-xs text-indigo-200/60">
+        Modern HRM Desktop &middot; Secure Workspace
+      </div>
+    </aside>
+
   </div>
 
   <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
