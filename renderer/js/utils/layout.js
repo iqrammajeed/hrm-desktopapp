@@ -188,7 +188,7 @@
 
           <!-- Main Content Area -->
           <div class="flex flex-1 flex-col overflow-hidden">
-            <header class="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/70 bg-white/80 px-6 backdrop-blur-md dark:border-slate-800/70 dark:bg-slate-900/80">
+            <header class="relative z-40 flex h-16 shrink-0 items-center justify-between border-b border-slate-200/70 bg-white/80 px-6 backdrop-blur-md dark:border-slate-800/70 dark:bg-slate-900/80">
               <div class="flex items-center gap-3">
                 <!-- Mobile Hamburger Toggle -->
                 <button id="btn-mobile-menu" type="button" aria-label="Open navigation menu" class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-600 transition hover:bg-slate-100 active:scale-95 lg:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -211,7 +211,7 @@
                   </svg>
                 </button>
 
-                <div id="profile-dropdown" class="absolute right-0 z-50 mt-2.5 hidden w-64 origin-top-right overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xl shadow-slate-900/15 backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
+                <div id="profile-dropdown" class="absolute right-0 z-[100] mt-2.5 hidden w-64 origin-top-right overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xl shadow-slate-900/15 backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
                   <!-- Profile Card Header -->
                   <div class="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-br from-indigo-50/80 via-violet-50/40 to-transparent px-4 py-3.5 dark:border-slate-800 dark:from-indigo-500/15 dark:via-violet-500/5">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 text-sm font-bold text-white shadow-md shadow-indigo-500/25">
