@@ -1075,3 +1075,45 @@
 .dark .leave-detail-row {
   background: linear-gradient(90deg, rgba(99, 102, 241, 0.1) 0%, transparent 100%);
 }
+
+/* =========================================================
+   Profile Page Credential Sheen & Pin Bounce
+   ========================================================= */
+.cred-card {
+  position: relative;
+  overflow: hidden;
+}
+.cred-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.38) 50%, transparent 75%);
+  transform: translateX(-110%);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.cred-card:hover::after {
+  transform: translateX(110%);
+}
+.dark .cred-card::after {
+  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.12) 50%, transparent 75%);
+}
+
+@keyframes pinBounce {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-4px); }
+}
+.addr-card:hover .pin-bounce-icon {
+  animation: pinBounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pf-mesh-bg {
+  background: linear-gradient(125deg, #4338ca 0%, #6d28d9 42%, #a21caf 78%, #4f46e5 100%);
+  background-size: 200% 200%;
+  animation: pfMeshShift 14s ease-in-out infinite alternate;
+}
+
+@keyframes pfMeshShift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
