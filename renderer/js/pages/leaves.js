@@ -113,6 +113,8 @@ $(async function () {
 
   async function loadLeaves(page = 1) {
     currentPage = page;
+    $("#leaves-content").addClass("hidden");
+    $("#leaves-loading").removeClass("hidden");
     try {
       const res = await window.Api.get("/Leave-GetHistory", { page, limit });
       const payload = res?.payload || {};
@@ -135,6 +137,8 @@ $(async function () {
       $("#btn-next-page").prop("disabled", pagination.currentPage >= pagination.totalPages);
 
       renderCharts(payload, leaves);
+      $("#leaves-loading").addClass("hidden");
+      $("#leaves-content").removeClass("hidden");
 
       const $tbody = $("#leaves-tbody").empty();
       if (leaves.length === 0) {
@@ -163,6 +167,8 @@ $(async function () {
         $tbody.append($row);
       });
     } catch (err) {
+      $("#leaves-loading").addClass("hidden");
+      $("#leaves-content").removeClass("hidden");
       window.UI.toast(err.message || "Failed to load leaves.", "error");
     }
   }
