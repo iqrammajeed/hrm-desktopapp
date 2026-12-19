@@ -31,9 +31,9 @@
                 <p id="holiday-date" class="text-sm font-semibold text-slate-800">Friday, 25 Dec</p>
                 <p id="holiday-type" class="text-xs text-slate-500">Public Holiday</p>
               </div>
-              <span class="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
+              <button id="btn-full-calendar" type="button" class="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100">
                 Full Calendar &gt;
-              </span>
+              </button>
             </div>
           </div>
 
@@ -246,6 +246,74 @@
         <button type="button" id="logs-close" class="text-lg text-slate-400 hover:text-slate-600">&times;</button>
       </div>
       <div id="logs-content" class="mt-4 max-h-96 space-y-4 overflow-y-auto text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Holiday Calendar 2026 Modal -->
+  <div id="holiday-calendar-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px] transition-opacity duration-200">
+    <div id="holiday-calendar-panel" class="w-full max-w-4xl scale-95 opacity-0 overflow-hidden rounded-3xl bg-white shadow-2xl transition-all duration-200 ease-out" role="dialog" aria-modal="true">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between bg-gradient-to-r from-indigo-900 via-indigo-800 to-brand-700 px-6 py-4 text-white">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold tracking-tight">Voctrum Holiday Calendar 2026</h3>
+            <p class="text-xs text-indigo-200">Public holidays, flex days &amp; schedule swaps</p>
+          </div>
+        </div>
+        <button type="button" id="holiday-calendar-close" class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-lg text-white transition hover:bg-white/20">&times;</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="grid grid-cols-1 gap-6 p-6 lg:grid-cols-12">
+        <!-- Left: Interactive Monthly Calendar Grid -->
+        <div class="lg:col-span-7">
+          <div class="mb-4 flex items-center justify-between">
+            <button type="button" id="cal-prev-month" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">&larr; Prev</button>
+            <h4 id="cal-month-label" class="text-sm font-bold text-slate-900">December 2026</h4>
+            <button type="button" id="cal-next-month" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">Next &rarr;</button>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <div class="py-1.5">Sun</div>
+            <div class="py-1.5">Mon</div>
+            <div class="py-1.5">Tue</div>
+            <div class="py-1.5">Wed</div>
+            <div class="py-1.5">Thu</div>
+            <div class="py-1.5">Fri</div>
+            <div class="py-1.5">Sat</div>
+          </div>
+
+          <div id="cal-grid" class="mt-1 grid grid-cols-7 gap-1.5 transition-opacity duration-200"></div>
+
+          <!-- Legend -->
+          <div class="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-indigo-600"></span> Public Holiday</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span> Flex Day</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-rose-400"></span> No Holiday (Swapped)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full ring-2 ring-emerald-500"></span> Today</span>
+          </div>
+        </div>
+
+        <!-- Right: Full 2026 Holiday List -->
+        <div class="flex flex-col lg:col-span-5">
+          <div class="mb-3 flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">All 2026 Holidays</h4>
+            <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">13 entries</span>
+          </div>
+          <div id="holiday-list" class="max-h-72 space-y-2 overflow-y-auto pr-1"></div>
+
+          <div class="mt-4 space-y-1.5 rounded-xl border border-amber-200/70 bg-amber-50/60 p-3 text-[11px] text-amber-900">
+            <p class="font-semibold">Schedule Notes:</p>
+            <p>&bull; AFL will be swapped for Flex Day on 04 April. Friday before AFL Grand Final typically falls on the last Friday in September.</p>
+            <p>&bull; Melbourne Cup will be swapped for Flex Day on 26 December.</p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

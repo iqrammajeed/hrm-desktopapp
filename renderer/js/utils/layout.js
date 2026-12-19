@@ -14,7 +14,14 @@
       if (!ok) return;
 
       const user = window.Auth.getUser();
-      const displayName = user?.name || user?.email || "User";
+      const displayName =
+        [user?.fName, user?.lName].filter(Boolean).join(" ") || user?.name || user?.email || "User";
+      const initials = displayName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((p) => p[0].toUpperCase())
+        .join("") || "U";
 
       const navLinksHtml = NAV_ITEMS.map((item) => {
         const isActive = item.id === activePage;
@@ -31,9 +38,8 @@
       const shellHtml = `
         <div class="flex h-screen w-screen overflow-hidden bg-slate-50">
           <aside class="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
-            <div class="flex h-16 items-center gap-2 border-b border-slate-200 px-5">
-              <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">H</div>
-              <span class="text-base font-semibold tracking-tight text-slate-900">Modern HRM</span>
+            <div class="flex h-16 items-center justify-center border-b border-slate-200 px-4 py-2">
+              <img src="../../assets/logo.png" alt="Logo" class="h-[34px] w-full object-contain" />
             </div>
             <nav class="flex-1 space-y-1 overflow-y-auto p-3">
               ${navLinksHtml || '<p class="px-3 py-2 text-xs text-slate-400">No pages registered yet</p>'}
@@ -47,8 +53,22 @@
           <div class="flex flex-1 flex-col overflow-hidden">
             <header class="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6">
               <h1 id="page-title" class="text-lg font-semibold text-slate-900"></h1>
-              <div class="flex items-center gap-3 text-sm text-slate-600">
-                <span id="topbar-user" class="font-medium text-slate-800"></span>
+              <div class="relative">
+                <button id="profile-menu-btn" type="button" class="flex items-center gap-2 rounded-full p-1 transition hover:bg-slate-100 focus:outline-none" title="${displayName}">
+                  <span id="topbar-avatar" class="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 via-indigo-500 to-purple-600 text-xs font-bold text-white shadow-sm">${initials}</span>
+                </button>
+                <div id="profile-dropdown" class="absolute right-0 z-40 mt-2 hidden w-56 rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg">
+                  <div class="border-b border-slate-100 px-4 py-2">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Signed in as</p>
+                    <p id="dropdown-user-email" class="truncate text-xs font-medium text-slate-700"></p>
+                  </div>
+                  <button type="button" id="menu-profile" class="flex w-full items-center px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
+                    Profile
+                  </button>
+                  <button type="button" id="menu-settings" class="flex w-full items-center px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
+                    Settings
+                  </button>
+                </div>
               </div>
             </header>
             <main id="page-content" class="flex-1 overflow-y-auto p-6"></main>
@@ -61,6 +81,30 @@
       $("#page-content").append($existingContent);
       $("#page-title").text(title);
       $("#topbar-user").text(displayName);
+      $("#dropdown-user-email").text(user?.email || "—");
+
+      $("#profile-menu-btn").on("click", (e) => {
+        e.stopPropagation();
+        $("#profile-dropdown").toggleClass("hidden");
+      });
+
+      $(document).on("click.profileDropdown", () => {
+        $("#profile-dropdown").addClass("hidden");
+      });
+
+      $(document).on("keydown.profileDropdown", (e) => {
+        if (e.key === "Escape") $("#profile-dropdown").addClass("hidden");
+      });
+
+      $("#menu-profile").on("click", () => {
+        $("#profile-dropdown").addClass("hidden");
+        window.UI.toast(`Profile: ${displayName} (${user?.email || "—"})`, "info");
+      });
+
+      $("#menu-settings").on("click", () => {
+        $("#profile-dropdown").addClass("hidden");
+        window.UI.toast("Settings page coming soon.", "info");
+      });
 
       $(".nav-link").on("click", async function (e) {
         e.preventDefault();

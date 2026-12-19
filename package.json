@@ -37,17 +37,21 @@
     "files": [
       "main.js",
       "preload.js",
+      "assets/**/*",
       "renderer/**/*",
       "node_modules/jquery/dist/jquery.min.js"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "assets/logo.png"
     },
     "mac": {
-      "target": "dmg"
+      "target": "dmg",
+      "icon": "assets/logo.png"
     },
     "linux": {
-      "target": "AppImage"
+      "target": "AppImage",
+      "icon": "assets/logo.png"
     }
   }
 }

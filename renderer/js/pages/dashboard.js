@@ -320,6 +320,178 @@ $(async function () {
     if (e.key === "Escape") $("#logs-modal").addClass("hidden").removeClass("flex");
   });
 
+  // --- Voctrum Holiday Calendar 2026 ---
+  const VOCTRUM_HOLIDAYS_2026 = [
+    { name: "New Year's Day", date: "2026-01-01", displayDate: "Thu, 1 Jan", month: 0, day: 1, type: "public", label: "Public Holiday" },
+    { name: "Australia Day", date: "2026-01-26", displayDate: "Mon, 26 Jan", month: 0, day: 26, type: "public", label: "Public Holiday" },
+    { name: "Labour Day", date: "2026-03-09", displayDate: "Mon, 9 Mar", month: 2, day: 9, type: "public", label: "Public Holiday" },
+    { name: "Good Friday", date: "2026-04-03", displayDate: "Fri, 3 Apr", month: 3, day: 3, type: "public", label: "Public Holiday" },
+    { name: "Flex Day", date: "2026-04-04", displayDate: "Sat, 4 Apr", month: 3, day: 4, type: "flex", label: "Flex Day (AFL Swap)" },
+    { name: "Easter Monday", date: "2026-04-06", displayDate: "Mon, 6 Apr", month: 3, day: 6, type: "public", label: "Public Holiday" },
+    { name: "ANZAC Day", date: "2026-04-25", displayDate: "Sat, 25 Apr", month: 3, day: 25, type: "public", label: "Public Holiday" },
+    { name: "King's Birthday", date: "2026-06-08", displayDate: "Mon, 8 Jun", month: 5, day: 8, type: "public", label: "Public Holiday" },
+    { name: "Friday before the AFL Grand Final", date: null, displayDate: "Subject to AFL schedule", month: 8, day: null, type: "none", label: "No Holiday" },
+    { name: "Melbourne Cup", date: "2026-11-03", displayDate: "Tue, 3 Nov", month: 10, day: 3, type: "none", label: "No Holiday" },
+    { name: "Christmas Day", date: "2026-12-25", displayDate: "Fri, 25 Dec", month: 11, day: 25, type: "public", label: "Public Holiday" },
+    { name: "Flex Day", date: "2026-12-26", displayDate: "Sat, 26 Dec", month: 11, day: 26, type: "flex", label: "Flex Day (Cup Swap)" },
+    { name: "Boxing Day", date: "2026-12-28", displayDate: "Mon, 28 Dec", month: 11, day: 28, type: "public", label: "Public Holiday" }
+  ];
+
+  const MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+
+  let calMonth = new Date().getFullYear() === 2026 ? new Date().getMonth() : 11;
+
+  // Update the Upcoming Holiday card on the dashboard
+  function updateUpcomingHolidayCard() {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const upcoming = VOCTRUM_HOLIDAYS_2026.find(
+      (h) => h.date && h.date >= todayIso && h.type !== "none"
+    ) || VOCTRUM_HOLIDAYS_2026.find((h) => h.name === "Christmas Day");
+    if (upcoming) {
+      $("#holiday-name").text(upcoming.name);
+      $("#holiday-date").text(upcoming.displayDate);
+      $("#holiday-type").text(upcoming.label);
+    }
+  }
+
+  function renderCalendarGrid(monthIdx) {
+    const $grid = $("#cal-grid");
+    $grid.addClass("opacity-0");
+    setTimeout(() => {
+      $("#cal-month-label").text(`${MONTH_NAMES[monthIdx]} 2026`);
+      $grid.empty();
+
+      const firstDay = new Date(2026, monthIdx, 1).getDay();
+      const daysInMonth = new Date(2026, monthIdx + 1, 0).getDate();
+      const today = new Date();
+      const isCurrentMonth = today.getFullYear() === 2026 && today.getMonth() === monthIdx;
+
+      for (let i = 0; i < firstDay; i++) {
+        $grid.append('<div class="h-11 rounded-xl"></div>');
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const holiday = VOCTRUM_HOLIDAYS_2026.find((h) => h.month === monthIdx && h.day === d);
+        const isToday = isCurrentMonth && today.getDate() === d;
+
+        let cls = "bg-slate-50 text-slate-700 hover:bg-slate-100";
+        let titleAttr = "";
+        let dotHtml = "";
+
+        if (holiday) {
+          titleAttr = `${holiday.name} (${holiday.label})`;
+          if (holiday.type === "public") {
+            cls = "bg-indigo-600 text-white font-bold shadow-sm hover:bg-indigo-700 hover:scale-105";
+            dotHtml = '<span class="mt-0.5 h-1 w-1 rounded-full bg-indigo-200"></span>';
+          } else if (holiday.type === "flex") {
+            cls = "bg-amber-500 text-white font-bold shadow-sm hover:bg-amber-600 hover:scale-105";
+            dotHtml = '<span class="mt-0.5 h-1 w-1 rounded-full bg-amber-100"></span>';
+          } else {
+            cls = "bg-rose-50 text-rose-600 font-semibold border border-rose-200 hover:bg-rose-100";
+            dotHtml = '<span class="mt-0.5 h-1 w-1 rounded-full bg-rose-400"></span>';
+          }
+        }
+
+        if (isToday) {
+          cls += " ring-2 ring-emerald-500 ring-offset-1";
+        }
+
+        $grid.append(
+          `<div class="flex h-11 cursor-default flex-col items-center justify-center rounded-xl text-xs transition-all duration-150 ${cls}" title="${titleAttr}">
+            <span>${d}</span>
+            ${dotHtml}
+          </div>`
+        );
+      }
+
+      $grid.removeClass("opacity-0");
+    }, 80);
+  }
+
+  function renderHolidayList() {
+    const $list = $("#holiday-list").empty();
+    VOCTRUM_HOLIDAYS_2026.forEach((h) => {
+      let badgeCls = "bg-indigo-50 text-indigo-700 border-indigo-200";
+      let dotCls = "bg-indigo-600";
+      if (h.type === "flex") {
+        badgeCls = "bg-amber-50 text-amber-700 border-amber-200";
+        dotCls = "bg-amber-500";
+      } else if (h.type === "none") {
+        badgeCls = "bg-rose-50 text-rose-600 border-rose-200";
+        dotCls = "bg-rose-400";
+      }
+
+      const activeRing = h.month === calMonth ? "ring-2 ring-indigo-300 bg-indigo-50/40" : "hover:bg-slate-50";
+      const $item = $(`
+        <button type="button" data-month="${h.month}" class="holiday-list-item flex w-full items-center justify-between rounded-xl border border-slate-100 px-3 py-2.5 text-left transition ${activeRing}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="h-2.5 w-2.5 shrink-0 rounded-full ${dotCls}"></span>
+            <div class="min-w-0">
+              <p class="truncate text-xs font-semibold text-slate-800">${h.name}</p>
+              <p class="text-[11px] text-slate-500">${h.displayDate}</p>
+            </div>
+          </div>
+          <span class="ml-2 shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeCls}">${h.type === "public" ? "Public" : h.type === "flex" ? "Flex" : "No Holiday"}</span>
+        </button>
+      `);
+      $list.append($item);
+    });
+  }
+
+  function openHolidayModal() {
+    renderCalendarGrid(calMonth);
+    renderHolidayList();
+    const $modal = $("#holiday-calendar-modal");
+    const $panel = $("#holiday-calendar-panel");
+    $modal.removeClass("hidden").addClass("flex");
+    requestAnimationFrame(() => {
+      $panel.removeClass("scale-95 opacity-0").addClass("scale-100 opacity-100");
+    });
+  }
+
+  function closeHolidayModal() {
+    const $modal = $("#holiday-calendar-modal");
+    const $panel = $("#holiday-calendar-panel");
+    $panel.removeClass("scale-100 opacity-100").addClass("scale-95 opacity-0");
+    setTimeout(() => {
+      $modal.addClass("hidden").removeClass("flex");
+    }, 180);
+  }
+
+  $("#btn-full-calendar").on("click", openHolidayModal);
+  $("#holiday-calendar-close").on("click", closeHolidayModal);
+  $("#holiday-calendar-modal").on("click", function (e) {
+    if (e.target === this) closeHolidayModal();
+  });
+  $(document).on("keydown.holidayModal", (e) => {
+    if (e.key === "Escape" && !$("#holiday-calendar-modal").hasClass("hidden")) {
+      closeHolidayModal();
+    }
+  });
+
+  $("#cal-prev-month").on("click", () => {
+    calMonth = (calMonth + 11) % 12;
+    renderCalendarGrid(calMonth);
+    renderHolidayList();
+  });
+
+  $("#cal-next-month").on("click", () => {
+    calMonth = (calMonth + 1) % 12;
+    renderCalendarGrid(calMonth);
+    renderHolidayList();
+  });
+
+  $(document).on("click", ".holiday-list-item", function () {
+    calMonth = parseInt($(this).data("month"), 10);
+    renderCalendarGrid(calMonth);
+    renderHolidayList();
+  });
+
+  updateUpcomingHolidayCard();
+
   updateClock();
   setInterval(updateClock, 1000);
   await loadDashboard();
