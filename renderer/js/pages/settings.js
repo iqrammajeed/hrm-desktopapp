@@ -13,19 +13,19 @@ $(async function () {
     firstHalfEnd: "10:00 AM"
   };
 
-  // Actual files found in frontend/assets/docs/
+  // Files in frontend/assets/docs/
   const LEGAL_DOCS = {
     privacy: {
       title: "Privacy Policy",
       file: "Privacy_Policy.pdf",
-      size: "730 KB",
+      size: "580 KB",
       url: "../../assets/docs/Privacy_Policy.pdf",
       desc: "How Voctrum collects, stores, and protects your personal & attendance data."
     },
     terms: {
       title: "Terms of Service",
       file: "Terms_of_Service.pdf",
-      size: "580 KB",
+      size: "730 KB",
       url: "../../assets/docs/Terms_of_Service.pdf",
       desc: "Portal usage guidelines, employee obligations, and acceptable use policies."
     }
