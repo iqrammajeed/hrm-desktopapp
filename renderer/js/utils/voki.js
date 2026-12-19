@@ -91,18 +91,23 @@
   // 3. DEDICATED FEMALE VOICE (Web Speech Synthesis)
   // =========================================================================
   const PREFERRED_FEMALE_VOICES = [
-    "Samantha", "Google UK English Female", "Microsoft Zira", "Aria",
-    "Karen", "Moira", "Victoria", "Tessa", "Google US English"
+    "Google UK English Female", "Samantha", "Google US English", "Aria",
+    "Karen", "Moira", "Victoria", "Tessa", "Microsoft Zira", "Susan", "Alex"
   ];
 
   function pickFemaleVoice() {
     if (!("speechSynthesis" in window)) return null;
     const voices = window.speechSynthesis.getVoices() || [];
+
+    // Prefer natural-sounding premium female voices first
     for (const name of PREFERRED_FEMALE_VOICES) {
-      const match = voices.find((v) => v.name.toLowerCase().includes(name.toLowerCase()));
+      const match = voices.find((v) => v.name.toLowerCase().includes(name.toLowerCase()) && v.lang.startsWith("en"));
       if (match) return match;
     }
-    return voices.find((v) => /en/i.test(v.lang) && /female|woman|samantha|zira|aria|karen/i.test(v.name)) || voices.find((v) => /^en/i.test(v.lang)) || null;
+
+    // Then any English female voice
+    return voices.find((v) => /en/i.test(v.lang) && /female|woman|samantha|zira|aria|karen|susan|alex/i.test(v.name))
+      || voices.find((v) => /^en/i.test(v.lang)) || null;
   }
 
   if ("speechSynthesis" in window) {
@@ -126,9 +131,9 @@
     const u = new SpeechSynthesisUtterance(text);
     if (!selectedVoice) selectedVoice = pickFemaleVoice();
     if (selectedVoice) u.voice = selectedVoice;
-    u.rate = 0.98;
-    u.pitch = 1.08;
-    u.volume = 0.95;
+    u.rate = 0.92;      // slightly slower for a calm, natural lady cadence
+    u.pitch = 1.05;     // gentle feminine pitch
+    u.volume = 1.0;
 
     u.onstart = () => {
       setVokiState("talking");
@@ -151,21 +156,21 @@
   // 4. 3D-STYLED FULL-BODY FEMALE CHARACTER ("Voki") SVG
   // =========================================================================
   const VOKI_3D_SVG = `
-    <svg id="voki-svg" class="h-[225px] w-auto select-none drop-shadow-[0_18px_28px_rgba(79,70,229,0.28)]" viewBox="0 0 200 265" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg id="voki-svg" class="h-[260px] w-auto select-none drop-shadow-[0_20px_35px_rgba(79,70,229,0.35)] drop-shadow-[0_0_0_1px_rgba(255,255,255,0.4)]" viewBox="0 0 220 300" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <radialGradient id="vkSkin" cx="42%" cy="32%" r="68%">
           <stop offset="0%" stop-color="#FFE7D6" />
-          <stop offset="68%" stop-color="#F6C8A8" />
+          <stop offset="55%" stop-color="#F6C8A8" />
           <stop offset="100%" stop-color="#E3A884" />
         </radialGradient>
         <linearGradient id="vkHair" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#312E81" />
-          <stop offset="55%" stop-color="#1E1B4B" />
+          <stop offset="0%" stop-color="#1E1B4B" />
+          <stop offset="40%" stop-color="#312E81" />
           <stop offset="100%" stop-color="#0F172A" />
         </linearGradient>
         <linearGradient id="vkBlazer" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="#6366F1" />
-          <stop offset="55%" stop-color="#4F46E5" />
+          <stop offset="50%" stop-color="#4F46E5" />
           <stop offset="100%" stop-color="#7C3AED" />
         </linearGradient>
         <linearGradient id="vkPants" x1="0" y1="0" x2="0" y2="1">
@@ -176,90 +181,99 @@
           <stop offset="0%" stop-color="rgba(79,70,229,0.34)" />
           <stop offset="100%" stop-color="rgba(79,70,229,0)" />
         </radialGradient>
+        <filter id="vkGlow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3" result="blur" />
+          <feComposite in="SourceGraphic" in2="blur" operator="over" />
+        </filter>
+        <linearGradient id="vkLips" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#DC2626" />
+          <stop offset="100%" stop-color="#7F1D1D" />
+        </linearGradient>
       </defs>
 
       <!-- Floor shadow -->
-      <ellipse cx="100" cy="252" rx="54" ry="10" fill="url(#vkFloor)" />
+      <ellipse cx="110" cy="290" rx="60" ry="14" fill="url(#vkFloor)" />
 
       <g class="voki-body-idle">
         <!-- Back hair -->
-        <path class="voki-hair-sway" d="M62 66 C56 105, 62 128, 72 134 C82 118, 118 118, 128 134 C138 128, 144 105, 138 66 Z" fill="url(#vkHair)" />
+        <path class="voki-hair-sway" d="M70 76 C62 122, 72 150, 84 158 C96 142, 130 142, 142 158 C154 150, 164 122, 156 76 Z" fill="url(#vkHair)" />
 
         <!-- Legs & Shoes -->
-        <rect x="81" y="192" width="14" height="44" rx="7" fill="url(#vkPants)" />
-        <rect x="105" y="192" width="14" height="44" rx="7" fill="url(#vkPants)" />
-        <ellipse cx="88" cy="240" rx="11" ry="6" fill="#4F46E5" />
-        <ellipse cx="112" cy="240" rx="11" ry="6" fill="#4F46E5" />
-        <ellipse cx="88" cy="238" rx="8" ry="3" fill="#818CF8" opacity="0.55" />
-        <ellipse cx="112" cy="238" rx="8" ry="3" fill="#818CF8" opacity="0.55" />
+        <rect x="90" y="224" width="16" height="50" rx="8" fill="url(#vkPants)" />
+        <rect x="114" y="224" width="16" height="50" rx="8" fill="url(#vkPants)" />
+        <ellipse cx="98" cy="278" rx="13" ry="7" fill="#4F46E5" />
+        <ellipse cx="122" cy="278" rx="13" ry="7" fill="#4F46E5" />
+        <ellipse cx="98" cy="275" rx="9" ry="3.5" fill="#818CF8" opacity="0.55" />
+        <ellipse cx="122" cy="275" rx="9" ry="3.5" fill="#818CF8" opacity="0.55" />
 
         <!-- Left Arm -->
         <g class="voki-arm-left">
-          <path d="M66 130 C52 146, 50 170, 58 186" stroke="url(#vkBlazer)" stroke-width="18" stroke-linecap="round" />
-          <circle cx="59" cy="188" r="8" fill="url(#vkSkin)" />
+          <path d="M76 152 C60 172, 58 200, 70 218" stroke="url(#vkBlazer)" stroke-width="20" stroke-linecap="round" />
+          <circle cx="72" cy="220" r="9" fill="url(#vkSkin)" />
         </g>
 
         <!-- Torso / Blazer -->
-        <path d="M64 128 C64 116, 136 116, 136 128 L131 196 C131 200, 69 200, 69 196 Z" fill="url(#vkBlazer)" />
+        <path d="M70 148 C70 136, 150 136, 150 148 L145 220 C145 225, 75 225, 75 220 Z" fill="url(#vkBlazer)" />
         <!-- Inner White Blouse -->
-        <path d="M84 118 L100 156 L116 118 Z" fill="#F8FAFC" />
-        <!-- Blazer Lapels -->
-        <path d="M84 118 L95 160 L76 142 Z" fill="#4338CA" opacity="0.65" />
-        <path d="M116 118 L105 160 L124 142 Z" fill="#4338CA" opacity="0.65" />
+        <path d="M94 138 L110 182 L126 138 Z" fill="#FFFFFF" />
+        <path d="M94 138 L105 186 L82 162 Z" fill="#4338CA" opacity="0.6" />
+        <path d="M126 138 L115 186 L138 162 Z" fill="#4338CA" opacity="0.6" />
         <!-- Name Badge -->
-        <rect x="108" y="142" width="22" height="10" rx="3" fill="white" opacity="0.95" />
-        <text x="119" y="149.5" text-anchor="middle" font-size="6" font-weight="800" fill="#4F46E5" font-family="Plus Jakarta Sans, sans-serif">Voki</text>
+        <rect x="118" y="166" width="26" height="12" rx="4" fill="white" opacity="0.98" stroke="#6366F1" stroke-width="1" />
+        <text x="131" y="175" text-anchor="middle" font-size="7" font-weight="900" fill="#4F46E5" font-family="Plus Jakarta Sans, sans-serif">Voki</text>
 
         <!-- Right Arm (Waving / Gesturing) -->
         <g class="voki-arm-right">
-          <path d="M134 130 C148 144, 152 122, 160 106" stroke="url(#vkBlazer)" stroke-width="18" stroke-linecap="round" />
-          <circle cx="161" cy="103" r="8.5" fill="url(#vkSkin)" />
+          <path d="M144 152 C160 172, 162 200, 150 218" stroke="url(#vkBlazer)" stroke-width="20" stroke-linecap="round" />
+          <circle cx="148" cy="220" r="9" fill="url(#vkSkin)" />
         </g>
 
         <!-- Neck -->
-        <rect x="91" y="99" width="18" height="22" rx="8" fill="url(#vkSkin)" />
-        <ellipse cx="100" cy="108" rx="9" ry="4" fill="#D99B78" opacity="0.35" />
+        <rect x="99" y="116" width="22" height="26" rx="9" fill="url(#vkSkin)" />
+        <ellipse cx="110" cy="126" rx="10" ry="4" fill="#D99B78" opacity="0.35" />
 
         <!-- Head Group -->
         <g class="voki-head-group">
           <!-- Ears -->
-          <ellipse cx="66" cy="70" rx="6" ry="9" fill="url(#vkSkin)" />
-          <ellipse cx="134" cy="70" rx="6" ry="9" fill="url(#vkSkin)" />
+          <ellipse cx="74" cy="84" rx="7" ry="10" fill="url(#vkSkin)" />
+          <ellipse cx="146" cy="84" rx="7" ry="10" fill="url(#vkSkin)" />
           <!-- Tiny earrings -->
-          <circle cx="66" cy="78" r="2.2" fill="#FDE047" />
-          <circle cx="134" cy="78" r="2.2" fill="#FDE047" />
+          <circle cx="74" cy="92" r="2.5" fill="#FDE047" filter="url(#vkGlow)" />
+          <circle cx="146" cy="92" r="2.5" fill="#FDE047" filter="url(#vkGlow)" />
 
           <!-- Face -->
-          <ellipse cx="100" cy="68" rx="33" ry="37" fill="url(#vkSkin)" />
+          <ellipse cx="110" cy="82" rx="36" ry="42" fill="url(#vkSkin)" />
 
           <!-- Soft Blush -->
-          <ellipse cx="79" cy="77" rx="7" ry="4" fill="#FB7185" opacity="0.28" />
-          <ellipse cx="121" cy="77" rx="7" ry="4" fill="#FB7185" opacity="0.28" />
+          <ellipse cx="86" cy="92" rx="8" ry="5" fill="#FB7185" opacity="0.3" />
+          <ellipse cx="134" cy="92" rx="8" ry="5" fill="#FB7185" opacity="0.3" />
 
           <!-- Styled Front Hair -->
-          <path class="voki-hair-sway" d="M64 62 C62 34, 80 20, 102 22 C124 20, 139 36, 136 64 C127 46, 112 39, 98 41 C83 41, 72 48, 64 62 Z" fill="url(#vkHair)" />
-          <path d="M80 30 Q100 22 118 32" stroke="#6366F1" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+          <path class="voki-hair-sway" d="M70 72 C66 42, 86 24, 110 26 C134 24, 154 44, 150 72 Z" fill="url(#vkHair)" />
+          <path d="M88 36 Q110 28 132 38" stroke="#6366F1" stroke-width="3" stroke-linecap="round" opacity="0.5" />
+          <!-- Side swept bangs -->
+          <path d="M86 50 Q105 40 116 52 Q127 64 116 74 Q105 62 86 50" fill="url(#vkHair)" opacity="0.9" />
 
           <!-- Eyebrows -->
-          <path class="voki-brow-left" d="M78 57 Q85 53 92 56" stroke="#1E1B4B" stroke-width="2.4" stroke-linecap="round" fill="none" />
-          <path class="voki-brow-right" d="M108 56 Q115 53 122 57" stroke="#1E1B4B" stroke-width="2.4" stroke-linecap="round" fill="none" />
+          <path class="voki-brow-left" d="M84 68 Q93 63 102 66" stroke="#1E1B4B" stroke-width="2.6" stroke-linecap="round" fill="none" />
+          <path class="voki-brow-right" d="M118 66 Q127 63 136 66" stroke="#1E1B4B" stroke-width="2.6" stroke-linecap="round" fill="none" />
 
           <!-- Eyes (with cursor-tracking pupils) -->
           <g class="voki-eye-group">
-            <ellipse cx="86" cy="67" rx="5.5" ry="6.2" fill="#FFFFFF" />
-            <ellipse cx="114" cy="67" rx="5.5" ry="6.2" fill="#FFFFFF" />
-            <circle id="voki-pupil-l" cx="86" cy="67.5" r="3.4" fill="#1E1B4B" />
-            <circle id="voki-pupil-r" cx="114" cy="67.5" r="3.4" fill="#1E1B4B" />
-            <circle cx="87.2" cy="66" r="1.2" fill="#FFFFFF" />
-            <circle cx="115.2" cy="66" r="1.2" fill="#FFFFFF" />
+            <ellipse cx="96" cy="80" rx="6" ry="7" fill="#FFFFFF" />
+            <ellipse cx="124" cy="80" rx="6" ry="7" fill="#FFFFFF" />
+            <circle id="voki-pupil-l" cx="96" cy="80.5" r="3.8" fill="#1E1B4B" />
+            <circle id="voki-pupil-r" cx="124" cy="80.5" r="3.8" fill="#1E1B4B" />
+            <circle cx="97.2" cy="79" r="1.4" fill="#FFFFFF" />
+            <circle cx="125.2" cy="79" r="1.4" fill="#FFFFFF" />
           </g>
 
           <!-- Cute Nose -->
-          <path d="M99 73 Q101 77 98 78.5" stroke="#D99B78" stroke-width="1.8" stroke-linecap="round" fill="none" />
+          <path d="M109 86 Q111 90 108 91.5" stroke="#D99B78" stroke-width="2" stroke-linecap="round" fill="none" />
 
           <!-- Mouth (Smile + Lip-Sync Open) -->
-          <path class="voki-mouth-smile" d="M90 83 Q100 92 110 83" stroke="#BE123C" stroke-width="2.4" stroke-linecap="round" fill="none" />
-          <ellipse class="voki-mouth-open" cx="100" cy="84" rx="7.5" ry="6" fill="#9F1239" />
+          <path class="voki-mouth-smile" d="M98 96 Q110 104 122 96" stroke="url(#vkLips)" stroke-width="2.8" stroke-linecap="round" fill="none" />
+          <ellipse class="voki-mouth-open" cx="110" cy="98" rx="8.5" ry="7" fill="url(#vkLips)" />
         </g>
       </g>
     </svg>
