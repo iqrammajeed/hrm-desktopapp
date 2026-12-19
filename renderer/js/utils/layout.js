@@ -352,9 +352,11 @@
         if (e.key === "Escape") closeProfileDropdown();
       });
 
-      $("#menu-profile").on("click", () => {
+      $("#menu-profile").on("click", async () => {
         closeProfileDropdown();
-        window.UI.toast(`Profile: ${displayName} (${user?.email || "—"})`, "info");
+        if (window.location.pathname.split("/").pop() !== "profile.html") {
+          await window.electronAPI.navigate("profile.html");
+        }
       });
 
       $("#menu-settings").on("click", () => {
