@@ -96,18 +96,27 @@ $(async function () {
     `;
   }
 
-  function renderSecurity() {
-    const sessions = [
-      { device: "MacBook Air (Electron App)", browser: "Modern HRM Desktop", loc: "Srinagar, IN", time: "Active now", current: true },
-      { device: "iPhone 15", browser: "Safari Mobile", loc: "Srinagar, IN", time: "2 hours ago", current: false },
-      { device: "Windows Workstation", browser: "Chrome 131", loc: "Srinagar, IN", time: "Yesterday", current: false }
-    ];
-    const history = [
-      { date: "19 Dec 2026", time: "05:26 AM", device: "MacBook Air · Desktop", ok: true },
-      { date: "18 Dec 2026", time: "05:25 AM", device: "MacBook Air · Desktop", ok: true },
-      { date: "16 Dec 2026", time: "11:42 PM", device: "Unknown Browser", ok: false }
-    ];
+  let lastPasswordUpdatedText = "Not recorded";
 
+  function formatPwdDate(raw) {
+    if (!raw) return "Not recorded";
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return "Not recorded";
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  async function loadAccountMeta() {
+    try {
+      const res = await window.Api.get("/Account-Dashboard", null, { suppressErrorToast: true });
+      const ts = res?.employeeData?.lastPasswordUpdatedAt;
+      lastPasswordUpdatedText = formatPwdDate(ts);
+      $("#st-last-pwd-updated").text(`Last password updated: ${lastPasswordUpdatedText}`);
+    } catch {
+      // Keep fallback text silently
+    }
+  }
+
+  function renderSecurity() {
     return `
       <div class="dash-enter space-y-5">
         <div>
@@ -119,7 +128,7 @@ $(async function () {
         <div class="glass-card rounded-[24px] p-6">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-3 dark:border-slate-800">
             <h2 class="text-sm font-bold text-slate-900 dark:text-white">Change Password</h2>
-            <span class="text-[11px] font-medium text-slate-400">Last password updated: 14 Sep 2026</span>
+            <span id="st-last-pwd-updated" class="tabular-nums text-[11px] font-medium text-slate-400">Last password updated: ${lastPasswordUpdatedText}</span>
           </div>
           <form id="st-pwd-form" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
@@ -153,7 +162,7 @@ $(async function () {
                 <span data-chk="up">○ Uppercase</span>
                 <span data-chk="match">○ Matches</span>
               </div>
-              <button type="submit" class="btn-primary text-xs">Update Password</button>
+              <button id="st-pwd-submit" type="submit" class="btn-primary text-xs">Update Password</button>
             </div>
           </form>
         </div>
@@ -190,47 +199,12 @@ $(async function () {
           </div>
         </div>
 
-        <!-- Active Sessions & Privacy Card -->
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div class="glass-card rounded-[24px] p-6 lg:col-span-7">
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Active Sessions</h3>
-              <button id="btn-signout-others" type="button" class="rounded-full bg-rose-50 px-3 py-1 text-[11px] font-bold text-rose-600 transition hover:bg-rose-500 hover:text-white dark:bg-rose-500/15 dark:text-rose-300">Sign out other devices</button>
-            </div>
-            <div class="space-y-2.5">
-              ${sessions.map((s) => `
-                <div class="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/45">
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <p class="text-xs font-bold text-slate-900 dark:text-white">${s.device}</p>
-                      ${s.current ? '<span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[9px] font-bold text-emerald-700 dark:text-emerald-300">This device</span>' : ""}
-                    </div>
-                    <p class="text-[11px] text-slate-500">${s.browser} · ${s.loc} · ${s.time}</p>
-                  </div>
-                  ${s.current ? "" : '<button type="button" class="btn-revoke-session text-[11px] font-bold text-rose-600 hover:underline">Sign out</button>'}
-                </div>
-              `).join("")}
-            </div>
-          </div>
-
-          <div class="glass-card space-y-3 rounded-[24px] p-6 lg:col-span-5">
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Login History</h3>
-            <div class="space-y-2.5">
-              ${history.map((h) => `
-                <div class="flex items-center justify-between rounded-xl border border-slate-200/60 px-3 py-2 text-xs dark:border-slate-800">
-                  <div>
-                    <p class="font-semibold text-slate-800 dark:text-slate-100">${h.device}</p>
-                    <p class="tabular-nums text-[10px] text-slate-400">${h.date} · ${h.time}</p>
-                  </div>
-                  <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${h.ok ? "bg-emerald-500/12 text-emerald-700" : "bg-rose-500/12 text-rose-600"}">${h.ok ? "Success" : "Blocked"}</span>
-                </div>
-              `).join("")}
-            </div>
-            <button type="button" data-open-pdf="privacy" class="btn-open-pdf mt-2 flex w-full items-center justify-between rounded-2xl border border-indigo-200/70 bg-indigo-50/70 px-4 py-3 text-left text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
-              <span>View Privacy Policy (PDF)</span>
-              <span>&rarr;</span>
-            </button>
-          </div>
+        <!-- Privacy Policy Card -->
+        <div class="glass-card rounded-[24px] p-5">
+          <button type="button" data-open-pdf="privacy" class="btn-open-pdf flex w-full items-center justify-between rounded-2xl border border-indigo-200/70 bg-indigo-50/70 px-4 py-3 text-left text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
+            <span>View Privacy Policy (PDF)</span>
+            <span>&rarr;</span>
+          </button>
         </div>
       </div>
     `;
@@ -482,6 +456,7 @@ $(async function () {
       : renderHub();
 
     $("#settings-stage").html(html);
+    if (section === "security") loadAccountMeta();
     requestAnimationFrame(positionNavPill);
     $("#settings-mobile-backdrop").addClass("hidden");
   }
@@ -516,11 +491,40 @@ $(async function () {
     });
   });
 
-  $(document).on("submit", "#st-pwd-form", function (e) {
+  $(document).on("submit", "#st-pwd-form", async function (e) {
     e.preventDefault();
-    window.UI.toast("Password updated successfully ✓", "success");
-    this.reset();
-    $("#st-pwd-strength").css("width", "0%");
+    const currentPassword = $("#st-pwd-cur").val();
+    const newPassword = $("#st-pwd-new").val();
+    const confirmPassword = $("#st-pwd-conf").val();
+
+    if (newPassword !== confirmPassword) {
+      window.UI.toast("New password and confirm password do not match.", "warning");
+      return;
+    }
+    if (newPassword.length < 8) {
+      window.UI.toast("Password must be at least 8 characters long.", "warning");
+      return;
+    }
+
+    const $btn = $("#st-pwd-submit").prop("disabled", true).text("Updating...");
+    try {
+      const res = await window.Api.post("/Account-ChangePassword", {
+        currentPassword,
+        newPassword,
+        confirmPassword
+      });
+      if (res?.lastPasswordUpdatedAt) {
+        lastPasswordUpdatedText = formatPwdDate(res.lastPasswordUpdatedAt);
+        $("#st-last-pwd-updated").text(`Last password updated: ${lastPasswordUpdatedText}`);
+      }
+      window.UI.toast(res?.message || "Password updated successfully ✓", "success");
+      this.reset();
+      $("#st-pwd-strength").css("width", "0%");
+    } catch {
+      // Api already shows error toast
+    } finally {
+      $btn.prop("disabled", false).text("Update Password");
+    }
   });
 
   $(document).on("click", "#st-2fa-toggle", function () {
