@@ -29,6 +29,171 @@ $(async function () {
   let currentPage = 1;
   let totalPages = 1;
   const limit = 8;
+
+  // Leave reason templates — each has a proper header, body, and footer.
+  const LEAVE_TEMPLATES = [
+    {
+      id: "family-function",
+      title: "Family Function",
+      category: "Family",
+      header: "Subject: Leave Request to Attend Family Function",
+      body: "Dear {manager},\n\nI am writing to request leave on {date} to attend an important family function. My presence is required at the event, and I would be grateful if you could approve my leave for the day.\n\nI will ensure all my pending tasks are completed before I leave and will remain reachable for any urgent matters.\n\nThank you for your understanding.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "sick",
+      title: "Sick Leave",
+      category: "Health",
+      header: "Subject: Sick Leave Application",
+      body: "Dear {manager},\n\nI am writing to inform you that I am unwell and unable to come to work from {date} due to health reasons. I have been advised by my doctor to take rest and recover.\n\nI have attached the medical certificate for your reference. I will keep you updated on my recovery and expected return date.\n\nThank you for your kind consideration.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "family-gathering",
+      title: "Family Gathering",
+      category: "Family",
+      header: "Subject: Leave Request for Family Gathering",
+      body: "Dear {manager},\n\nI would like to request leave on {date} to attend a family gathering that requires my presence out of station. This is an important family event and I would appreciate your approval.\n\nI will hand over any urgent responsibilities to my teammate before my leave and will be available on email for critical issues.\n\nThank you for your understanding.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "medical-appointment",
+      title: "Medical Appointment",
+      category: "Health",
+      header: "Subject: Leave for Medical Appointment",
+      body: "Dear {manager},\n\nI have a scheduled medical appointment on {date} and kindly request leave for the day / half-day. I have tried to schedule it outside work hours but the available slot falls during office time.\n\nI will complete my pending work beforehand and ensure minimal disruption to the team.\n\nThank you for your approval.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "personal-work",
+      title: "Personal Work",
+      category: "Personal",
+      header: "Subject: Leave Request for Personal Work",
+      body: "Dear {manager},\n\nI need to attend to some urgent personal work on {date} and would like to request leave for the day. I assure you that all my deliverables will be completed on time.\n\nPlease let me know if you need any further information.\n\nThank you.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "wedding",
+      title: "Wedding Attendance",
+      category: "Family",
+      header: "Subject: Leave to Attend Wedding",
+      body: "Dear {manager},\n\nI am writing to request leave on {date} to attend the wedding of a close family member. My presence is required for the ceremonies and I would be grateful for your approval.\n\nI will ensure my responsibilities are covered before I am away and will remain reachable for emergencies.\n\nThank you for your kind consideration.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "bereavement",
+      title: "Bereavement",
+      category: "Family",
+      header: "Subject: Bereavement Leave Request",
+      body: "Dear {manager},\n\nIt is with deep sadness that I inform you of the passing of a close family member. I kindly request leave from {date} to be with my family and attend the final rites.\n\nI appreciate your support and understanding during this difficult time. I will keep you informed of my return date.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "child-care",
+      title: "Child Care",
+      category: "Family",
+      header: "Subject: Leave Request for Child Care",
+      body: "Dear {manager},\n\nI need to request leave on {date} to take care of my child who is unwell / has an important appointment. I would appreciate your approval for the day.\n\nI will complete my pending tasks and remain available by email for anything urgent.\n\nThank you for your understanding.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "elder-care",
+      title: "Elder Care",
+      category: "Family",
+      header: "Subject: Leave for Elder Care",
+      body: "Dear {manager},\n\nI need to take leave on {date} to attend to an elderly family member who requires assistance. I kindly request your approval for the day.\n\nI will ensure my work is up to date before I leave and will be reachable for urgent matters.\n\nThank you for your support.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "festival",
+      title: "Festival Holiday",
+      category: "Personal",
+      header: "Subject: Leave Request for Festival",
+      body: "Dear {manager},\n\nI would like to request leave on {date} to celebrate {festival} with my family. This is an important cultural occasion for us and I would appreciate your approval.\n\nI will wrap up my pending work before the leave and ensure a smooth handover.\n\nThank you.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "religious",
+      title: "Religious Observance",
+      category: "Personal",
+      header: "Subject: Leave for Religious Observance",
+      body: "Dear {manager},\n\nI kindly request leave on {date} for religious observance. This is an important spiritual commitment for me and my family.\n\nI will complete my deliverables ahead of time and remain reachable for emergencies.\n\nThank you for your understanding.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "house-moving",
+      title: "House Moving",
+      category: "Personal",
+      header: "Subject: Leave for House Moving",
+      body: "Dear {manager},\n\nI will be moving house on {date} and kindly request leave for the day to manage the move and settle in.\n\nI have planned my work around this date and will ensure all responsibilities are covered.\n\nThank you for your approval.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "car-breakdown",
+      title: "Car Breakdown",
+      category: "Personal",
+      header: "Subject: Leave Due to Car Breakdown",
+      body: "Dear {manager},\n\nMy vehicle has broken down and I am unable to commute to the office on {date}. I am arranging repairs but kindly request leave for the day.\n\nI will work remotely where possible and remain reachable by phone and email.\n\nThank you for your understanding.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "travel-delay",
+      title: "Travel Delay",
+      category: "Personal",
+      header: "Subject: Leave Due to Travel Delay",
+      body: "Dear {manager},\n\nDue to an unexpected travel delay, I am unable to report to work on {date}. I am making alternate arrangements and will join as soon as possible.\n\nKindly grant me leave for the day. I will keep you updated on my status.\n\nThank you.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "vaccination",
+      title: "Vaccination",
+      category: "Health",
+      header: "Subject: Leave for Vaccination",
+      body: "Dear {manager},\n\nI have a vaccination appointment scheduled on {date} and request leave for the day / half-day. I have attached the appointment proof for your reference.\n\nI will complete my pending work before the appointment and ensure no impact on the team.\n\nThank you for your approval.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "dental",
+      title: "Dental Appointment",
+      category: "Health",
+      header: "Subject: Leave for Dental Appointment",
+      body: "Dear {manager},\n\nI have a dental appointment on {date} and would like to request leave for the day / half-day. The appointment could not be scheduled outside office hours.\n\nI will ensure my tasks are completed and will be available for urgent matters.\n\nThank you for your kind consideration.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "eye-checkup",
+      title: "Eye Checkup",
+      category: "Health",
+      header: "Subject: Leave for Eye Checkup",
+      body: "Dear {manager},\n\nI have an eye checkup appointment on {date} and kindly request leave for the day / half-day.\n\nI will finish my pending work in advance and remain reachable for anything urgent.\n\nThank you for your understanding.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "parents-day",
+      title: "Parents Day / School Event",
+      category: "Family",
+      header: "Subject: Leave for Child's School Event",
+      body: "Dear {manager},\n\nI would like to request leave on {date} to attend my child's school event / parents day. My presence is important and I would appreciate your approval.\n\nI will complete my work ahead of time and stay reachable for emergencies.\n\nThank you.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "legal",
+      title: "Legal Matter",
+      category: "Personal",
+      header: "Subject: Leave for Legal Matter",
+      body: "Dear {manager},\n\nI need to attend to an urgent legal matter on {date} and kindly request leave for the day.\n\nI will ensure my responsibilities are covered and will be available by email for critical issues.\n\nThank you for your support.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    },
+    {
+      id: "mental-health",
+      title: "Mental Health Day",
+      category: "Health",
+      header: "Subject: Leave Request – Personal Well-being",
+      body: "Dear {manager},\n\nI would like to request a personal day on {date} to attend to my well-being and recharge. I believe taking this time off will help me return refreshed and more productive.\n\nI have planned my work around this day and all urgent tasks are covered.\n\nThank you for your understanding.\n\nSincerely,\n{employee}",
+      footer: "Regards\n{employee}\n{employeeId}\n{department}"
+    }
+  ];
+
   let balanceChart = null;
   let statusChart = null;
   let currentPayload = SAMPLE_PAYLOAD;
@@ -595,6 +760,49 @@ $(async function () {
     $("#leave-reason").val(text).trigger("input").focus();
   });
 
+  function renderTemplates() {
+    const $list = $("#leave-template-list").empty();
+    LEAVE_TEMPLATES.forEach((t) => {
+      const filledBody = t.body
+        .replace(/{manager}/g, approverName)
+        .replace(/{employee}/g, "Afshan")
+        .replace(/{employeeId}/g, "EMP-001")
+        .replace(/{department}/g, "Human Resources")
+        .replace(/{date}/g, $("#leave-from").val() || "____")
+        .replace(/{festival}/g, "the festival");
+      const filledFooter = t.footer
+        .replace(/{employee}/g, "Afshan")
+        .replace(/{employeeId}/g, "EMP-001")
+        .replace(/{department}/g, "Human Resources");
+      $list.append(`
+        <button type="button" data-template-id="${t.id}" class="template-card w-full group relative flex flex-col rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-200 hover:shadow-sm hover:bg-indigo-50/50 dark:border-slate-700 dark:bg-slate-800/60">
+          <div class="mb-2 flex items-start gap-2">
+            <span class="inline-flex items-center gap-1 rounded-full border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300">${esc(t.category)}</span>
+          </div>
+          <h4 class="mb-1 text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">${esc(t.title)}</h4>
+          <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/50">
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${esc(filledBody).replace(/\n/g, "<br>")}</p>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-100/50 dark:border-slate-800/30">
+            <p class="text-[10px] text-slate-400 dark:text-slate-500 leading-relaxed">${esc(filledFooter).replace(/\n/g, "<br>")}</p>
+          </div>
+        </button>
+      `);
+    });
+  }
+
+  function openTemplateView() {
+    renderTemplates();
+    $("#leave-form-view").addClass("hidden");
+    $("#leave-success-view").addClass("hidden").removeClass("flex");
+    $("#leave-template-view").removeClass("hidden").addClass("flex");
+  }
+
+  function closeTemplateView() {
+    $("#leave-template-view").addClass("hidden").removeClass("flex");
+    $("#leave-form-view").removeClass("hidden");
+  }
+
   function openModal() {
     $("#leave-form")[0].reset();
     $("#reason-char-count").text("0 / 300");
@@ -623,6 +831,23 @@ $(async function () {
   $("#btn-apply-leave").on("click", openModal);
   $("#leave-modal-close, #leave-cancel").on("click", closeModal);
   $("#leave-modal").on("click", function (e) { if (e.target === this) closeModal(); });
+  $("#leave-template-link").on("click", function (e) { e.preventDefault(); openTemplateView(); });
+  $("#leave-template-back").on("click", closeTemplateView);
+  $("#leave-template-cancel").on("click", closeModal);
+  $(document).on("click", "[data-template-id]", function () {
+    const tpl = LEAVE_TEMPLATES.find((t) => t.id === $(this).data("template-id"));
+    if (!tpl) return;
+    const body = tpl.body
+      .replace(/{manager}/g, approverName)
+      .replace(/{employee}/g, "Afshan")
+      .replace(/{employeeId}/g, "EMP-001")
+      .replace(/{department}/g, "Human Resources")
+      .replace(/{date}/g, $("#leave-from").val() || "____")
+      .replace(/{festival}/g, "the festival");
+    $("#leave-reason").val(body).trigger("input").focus();
+    closeTemplateView();
+    setTimeout(() => $("#leave-form-view").removeClass("hidden"), 50);
+  });
   $(document).on("keydown.leaveModal", (e) => {
     if (e.key === "Escape" && !$("#leave-modal").hasClass("hidden")) closeModal();
   });
