@@ -1,5 +1,5 @@
 (function (window, $) {
-  const BASE_URL = "https://api.voctrum.com/api";
+  const BASE_URL = "http://localhost:8005/api";
 
   const Api = {
     async request(method, endpoint, data = null, options = {}) {
@@ -44,9 +44,18 @@
         }
       } catch (jqXHR) {
         const status = jqXHR.status;
+        let parsedError = jqXHR.responseJSON || null;
+        if (!parsedError && jqXHR.responseText) {
+          try {
+            parsedError = JSON.parse(jqXHR.responseText);
+          } catch {
+            parsedError = null;
+          }
+        }
         const serverMessage =
-          jqXHR.responseJSON?.message ||
-          jqXHR.responseJSON?.error ||
+          parsedError?.message ||
+          parsedError?.error ||
+          parsedError?.err ||
           jqXHR.statusText ||
           "Network error";
 

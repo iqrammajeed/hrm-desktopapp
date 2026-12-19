@@ -148,19 +148,33 @@ $(async function () {
       $punchBtn.prop("disabled", false).text("Punch Out").attr("class", "rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold uppercase tracking-wide text-white shadow-sm hover:bg-rose-700");
     }
 
-    // Break buttons
-    const onMealBreak = breakType === "breakOne" || breakType === "breakTwo";
-    const onBioBreak = breakType === "bioBreak";
+    // Break buttons (backend returns breakType: 'REGULAR' or 'BIO')
+    const onMealBreak = breakType === "REGULAR" || breakType === "breakOne" || breakType === "breakTwo";
+    const onBioBreak = breakType === "BIO" || breakType === "bioBreak";
 
     $("#meal-break-status").text(onMealBreak ? "ACTIVE" : "READY");
     $("#bio-break-status").text(onBioBreak ? "ACTIVE" : "READY");
     $("#bio-break-label").text(onBioBreak ? "End Bio" : "Bio Break");
 
+    if (onMealBreak) {
+      $("#attendance-subtext").text("On Meal Break");
+      $("#btn-meal-break").addClass("bg-amber-500 text-white border-amber-500").removeClass("bg-white border-slate-200");
+      $("#btn-meal-break p").first().text("ACTIVE").addClass("text-amber-100").removeClass("text-slate-400");
+      $("#btn-meal-break p").last().text("End Break").addClass("text-white").removeClass("text-slate-800");
+    } else {
+      $("#btn-meal-break").removeClass("bg-amber-500 text-white border-amber-500").addClass("bg-white border-slate-200");
+      $("#btn-meal-break p").first().text("READY").removeClass("text-amber-100").addClass("text-slate-400");
+      $("#btn-meal-break p").last().text("Meal Break").removeClass("text-white").addClass("text-slate-800");
+    }
+
     if (onBioBreak) {
+      $("#attendance-subtext").text("On Bio Break");
       $("#btn-bio-break").addClass("bg-emerald-600 text-white border-emerald-600").removeClass("bg-white border-slate-200");
+      $("#bio-break-status").addClass("text-emerald-100").removeClass("text-slate-400");
       $("#bio-break-label").addClass("text-white").removeClass("text-slate-800");
     } else {
       $("#btn-bio-break").removeClass("bg-emerald-600 text-white border-emerald-600").addClass("bg-white border-slate-200");
+      $("#bio-break-status").removeClass("text-emerald-100").addClass("text-slate-400");
       $("#bio-break-label").removeClass("text-white").addClass("text-slate-800");
     }
 
@@ -200,24 +214,127 @@ $(async function () {
     await loadDashboard();
   });
 
+  // --- Animated Break Modal (Meal & Bio) ---
+  let pendingBreak = null;
+
+  const MEAL_SVG = `
+    <svg class="h-20 w-20 text-amber-600" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path class="animate-steam-1" d="M28 24 C25 17, 31 14, 28 8" stroke="#D97706" stroke-width="2.5" stroke-linecap="round" />
+      <path class="animate-steam-2" d="M38 22 C35 15, 41 12, 38 6" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" />
+      <path class="animate-steam-3" d="M48 24 C45 17, 51 14, 48 8" stroke="#D97706" stroke-width="2.5" stroke-linecap="round" />
+      <rect x="20" y="30" width="36" height="32" rx="8" fill="#F59E0B" />
+      <rect x="20" y="30" width="36" height="8" rx="4" fill="#FBBF24" />
+      <path d="M56 38 C66 38, 66 54, 56 54" stroke="#D97706" stroke-width="4" stroke-linecap="round" fill="none" />
+      <rect x="14" y="64" width="48" height="5" rx="2.5" fill="#D97706" opacity="0.35" />
+    </svg>
+  `;
+
+  const BIO_SVG = `
+    <div class="relative flex h-20 w-20 items-center justify-center">
+      <span class="animate-pulse-ring absolute inset-0 rounded-full bg-emerald-400/40"></span>
+      <span class="animate-pulse-ring absolute inset-2 rounded-full bg-emerald-400/30" style="animation-delay: 0.4s"></span>
+      <div class="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+    </div>
+  `;
+
+  function openBreakModal(kind, isEnding) {
+    pendingBreak = { kind, isEnding };
+    const isMeal = kind === "meal";
+
+    $("#break-modal-header")
+      .toggleClass("bg-amber-50/70", isMeal)
+      .toggleClass("bg-emerald-50/70", !isMeal);
+    $("#break-modal-anim").html(isMeal ? MEAL_SVG : BIO_SVG);
+
+    const title = isMeal
+      ? (isEnding ? "End Meal Break" : "Start Meal Break")
+      : (isEnding ? "End Bio Break" : "Start Bio Break");
+    const desc = isMeal
+      ? (isEnding ? "Ready to jump back into your shift?" : "Enjoy your meal — your timer starts once applied.")
+      : (isEnding ? "Welcome back! Ready to resume work?" : "Step away for a quick break and resume when ready.");
+    const btnText = isEnding ? "End Break" : "Apply Break";
+    const btnCls = isMeal
+      ? "btn-break-apply flex-1 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-amber-700"
+      : "btn-break-apply flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700";
+
+    $("#break-modal-title").text(title);
+    $("#break-modal-desc").text(desc);
+    $("#break-modal-apply").text(btnText).attr("class", btnCls).prop("disabled", false);
+
+    const $modal = $("#break-modal");
+    const $panel = $("#break-modal-panel");
+    $modal.removeClass("hidden").addClass("flex");
+    requestAnimationFrame(() => {
+      $panel.removeClass("scale-95 opacity-0").addClass("scale-100 opacity-100");
+    });
+  }
+
+  function closeBreakModal() {
+    const $modal = $("#break-modal");
+    const $panel = $("#break-modal-panel");
+    $panel.removeClass("scale-100 opacity-100").addClass("scale-95 opacity-0");
+    setTimeout(() => {
+      $modal.addClass("hidden").removeClass("flex");
+      pendingBreak = null;
+    }, 180);
+  }
+
+  $("#break-modal-cancel").on("click", closeBreakModal);
+  $("#break-modal").on("click", function (e) {
+    if (e.target === this) closeBreakModal();
+  });
+  $(document).on("keydown.breakModal", (e) => {
+    if (e.key === "Escape" && !$("#break-modal").hasClass("hidden")) {
+      closeBreakModal();
+    }
+  });
+
+  $("#break-modal-apply").on("click", async function () {
+    if (!pendingBreak) return;
+    const { kind, isEnding } = pendingBreak;
+    const endpoint =
+      kind === "meal"
+        ? (isEnding ? "/Session-BreakEnd" : "/Session-BreakStart")
+        : (isEnding ? "/Session-BreakBioOut" : "/Session-BreakBioIn");
+
+    $(this).prop("disabled", true);
+    try {
+      await window.Api.post(endpoint, {}, { showLoader: true });
+      window.UI.toast(
+        kind === "meal"
+          ? (isEnding ? "Meal break ended" : "Meal break started")
+          : (isEnding ? "Bio break ended" : "Bio break started"),
+        "success"
+      );
+      closeBreakModal();
+      await loadDashboard();
+    } catch (err) {
+      $(this).prop("disabled", false);
+      if (err?.message && /already/i.test(err.message)) {
+        closeBreakModal();
+        await loadDashboard();
+      }
+    }
+  });
+
   // Meal Break
-  $("#btn-meal-break").on("click", async function () {
+  $("#btn-meal-break").on("click", function () {
     if (!sessionData) return;
-    const onMeal = sessionData.breakType === "breakOne" || sessionData.breakType === "breakTwo";
-    const endpoint = onMeal ? "/Session-BreakEnd" : "/Session-BreakStart";
-    await window.Api.post(endpoint, {}, { showLoader: true });
-    window.UI.toast(onMeal ? "Meal break ended" : "Meal break started", "success");
-    await loadDashboard();
+    const bt = sessionData.breakType;
+    const onMeal = bt === "REGULAR" || bt === "breakOne" || bt === "breakTwo";
+    openBreakModal("meal", onMeal);
   });
 
   // Bio Break
-  $("#btn-bio-break").on("click", async function () {
+  $("#btn-bio-break").on("click", function () {
     if (!sessionData) return;
-    const onBio = sessionData.breakType === "bioBreak";
-    const endpoint = onBio ? "/Session-BreakBioOut" : "/Session-BreakBioIn";
-    await window.Api.post(endpoint, {}, { showLoader: true });
-    window.UI.toast(onBio ? "Bio break ended" : "Bio break started", "success");
-    await loadDashboard();
+    const bt = sessionData.breakType;
+    const onBio = bt === "BIO" || bt === "bioBreak";
+    openBreakModal("bio", onBio);
   });
 
   // Resume Session
