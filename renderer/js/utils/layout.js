@@ -91,7 +91,7 @@
           : "bg-slate-100/90 text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600 dark:bg-slate-800/80 dark:text-slate-400 dark:group-hover:bg-indigo-500/20 dark:group-hover:text-indigo-300";
 
         const badgeHtml = item.badge
-          ? `<span class="sidebar-hide-collapsed relative ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${item.badgeColor}">
+          ? `<span class="relative inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${item.badgeColor}">
                <span class="status-ping absolute inset-0 rounded-full opacity-35 ${item.id === "support" ? "bg-amber-400" : "bg-indigo-400"}"></span>
                <span class="relative">${item.badge}</span>
              </span>`
@@ -101,18 +101,20 @@
           <a href="#"
              data-page="${item.page}"
              data-nav-id="${item.id}"
+             title="${item.label}"
              aria-current="${isActive ? "page" : "false"}"
              style="animation-delay:${idx * 45}ms;"
-             class="nav-link sidebar-item sidebar-item-enter group flex h-11 items-center gap-3 rounded-[13px] px-3 text-[13.5px] ${textCls}">
+             class="nav-link sidebar-item sidebar-item-enter group flex h-11 w-full items-center gap-3 rounded-[13px] px-2.5 text-[13.5px] leading-none ${textCls}">
             <span class="sidebar-icon-box flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] ${iconBoxBg}">
               <span class="${item.iconClass} inline-flex">${item.icon}</span>
             </span>
             <span class="sidebar-hide-collapsed truncate">${item.label}</span>
-            ${badgeHtml}
-            <svg class="sidebar-chevron sidebar-hide-collapsed ${item.badge ? "ml-1" : "ml-auto"} h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-            <span class="sidebar-tooltip">${item.label}</span>
+            <span class="sidebar-hide-collapsed ml-auto flex shrink-0 items-center gap-1.5">
+              ${badgeHtml}
+              <svg class="sidebar-chevron h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </span>
           </a>
         `;
       }).join("");
@@ -155,9 +157,11 @@
             </button>
 
             <!-- Navigation Links with Sliding Active Pill -->
-            <nav id="sidebar-nav" class="relative flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
-              <div id="sidebar-active-pill" class="sidebar-active-pill opacity-0"></div>
-              ${navLinksHtml || '<p class="px-3 py-2 text-xs text-slate-400">No pages registered yet</p>'}
+            <nav id="sidebar-nav" class="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4" aria-label="Main navigation">
+              <div class="relative flex flex-col gap-1.5">
+                <div id="sidebar-active-pill" class="sidebar-active-pill opacity-0"></div>
+                ${navLinksHtml || '<p class="px-3 py-2 text-xs text-slate-400">No pages registered yet</p>'}
+              </div>
             </nav>
 
             <!-- Bottom: Compact User Profile Card + Sign Out -->
@@ -225,17 +229,17 @@
       $("#topbar-user").text(displayName);
       $("#dropdown-user-email").text(user?.email || "—");
 
-      // Position sliding active pill smoothly
+      // Position sliding active pill smoothly (same offsetParent as links)
       function positionActivePill() {
         const $active = $("#sidebar-nav .nav-link.is-active");
         const $pill = $("#sidebar-active-pill");
-        if (!$active.length) {
+        if (!$active.length || !$active[0]) {
           $pill.css("opacity", 0);
           return;
         }
-        const topOffset = $active.position().top;
         $pill.css({
-          transform: `translateY(${topOffset}px)`,
+          transform: `translateY(${$active[0].offsetTop}px)`,
+          height: `${$active[0].offsetHeight}px`,
           opacity: 1
         });
       }
