@@ -19,6 +19,22 @@ $(async function () {
     window.UI.toast("Please contact HR or IT Support to reset your password.", "info");
   });
 
+  // Pause SVG scene animations when tab is hidden
+  $(document).on("visibilitychange", function () {
+    $("#brand-panel").toggleClass("scene-paused", document.hidden);
+  });
+
+  // Subtle parallax on mouse move
+  $("#brand-panel").on("mousemove", function (e) {
+    const rect = this.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 8;
+    const y = ((e.clientY - rect.top) / rect.height - 0.5) * 8;
+    $("#scene-parallax").css("transform", `translate(${x}px, ${y}px)`);
+  });
+  $("#brand-panel").on("mouseleave", function () {
+    $("#scene-parallax").css("transform", "translate(0px, 0px)");
+  });
+
   $form.on("submit", async function (e) {
     e.preventDefault();
     $error.addClass("hidden").text("");
