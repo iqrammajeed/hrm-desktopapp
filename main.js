@@ -79,14 +79,23 @@ ipcMain.handle("app:navigate", (_event, pageFile) => {
 
 ipcMain.handle("app:getVersion", () => app.getVersion());
 
+let isInstallingUpdate = false;
+
 ipcMain.handle("app:installUpdate", () => {
-  autoUpdater.quitAndInstall();
+  if (isInstallingUpdate) return;
+  isInstallingUpdate = true;
+  setImmediate(() => {
+    autoUpdater.quitAndInstall(false, true);
+  });
 });
 
 // --- Auto Updater ---
 
 function setupAutoUpdater() {
   if (!app.isPackaged) return;
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = false;
 
   autoUpdater.on("update-available", (info) => {
     mainWindow?.webContents.send("update:status", { status: "available", version: info.version });
@@ -107,7 +116,7 @@ function setupAutoUpdater() {
     mainWindow?.webContents.send("update:status", { status: "error", message: err?.message || "Update error" });
   });
 
-  autoUpdater.checkForUpdatesAndNotify();
+  autoUpdater.checkForUpdates();
 }
 
 // --- App Lifecycle ---

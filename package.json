@@ -1,6 +1,6 @@
 {
   "name": "modern-hrm-desktop",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Desktop frontend for Modern HRM Express.js backend",
   "main": "main.js",
   "scripts": {
@@ -43,7 +43,8 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "assets/app_logo.png"
+      "icon": "assets/app_logo.png",
+      "artifactName": "Modern-HRM-Setup-${version}.${ext}"
     },
     "mac": {
       "target": "dmg",
