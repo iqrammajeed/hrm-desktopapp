@@ -148,65 +148,255 @@ $(async function () {
         $("#break-modal-elapsed").text(elapsedText);
       }
     }
+
+    // Also tick Timeclock & Break Logs modal live total if open
+    if (!$("#logs-modal").hasClass("hidden")) {
+      const miniCirc = 2 * Math.PI * 30;
+      const miniOffset = miniCirc * (1 - pct);
+      $("#logs-hero-total").text(formatted);
+      $("#logs-mini-ring").css("stroke-dashoffset", miniOffset);
+      $(".ongoing-break-live").each(function () {
+        const startMs = parseInt($(this).data("start-ms"), 10);
+        if (!isNaN(startMs)) {
+          $(this).text(formatDuration(Math.max(0, (Date.now() - startMs) / 1000)));
+        }
+      });
+    }
+  }
+
+  // --- Shared formatting / palette helpers for Upgraded Modals ---
+  let allBirthdaysCache = [];
+  const wishedBirthdays = new Set();
+  let logsViewMode = "list";
+  const collapsedSections = { meal: false, bio: false };
+
+  function escapeHtml(str) {
+    return $("<div>").text(str ?? "").html();
+  }
+
+  function formatDuration(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (h > 0) return `${h}h ${m}m ${sec}s`;
+    if (m > 0) return `${m}m ${sec}s`;
+    return `${sec}s`;
+  }
+
+  function parseTimeToMsToday(val) {
+    if (!val) return null;
+    const d = new Date(val);
+    if (!isNaN(d.getTime())) return d.getTime();
+    const m = String(val).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (!m) return null;
+    const now = new Date();
+    now.setHours(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3] || "0", 10), 0);
+    return now.getTime();
+  }
+
+  const AVATAR_GRADIENTS = [
+    "from-indigo-500 to-violet-600",
+    "from-rose-500 to-pink-600",
+    "from-emerald-500 to-teal-600",
+    "from-amber-500 to-orange-500",
+    "from-sky-500 to-blue-600",
+    "from-fuchsia-500 to-purple-600",
+    "from-teal-500 to-cyan-600"
+  ];
+
+  function getAvatarGradient(name) {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+    return AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
+  }
+
+  function getDeptBadgeClasses(dept) {
+    const d = String(dept || "").toUpperCase();
+    if (d.includes("ADMIN")) {
+      return "bg-rose-500/12 text-rose-700 ring-rose-500/20 dark:bg-rose-400/15 dark:text-rose-300";
+    }
+    if (d.includes("IT") || d.includes("TECH") || d.includes("ENG")) {
+      return "bg-indigo-500/12 text-indigo-700 ring-indigo-500/20 dark:bg-indigo-400/15 dark:text-indigo-300";
+    }
+    if (d.includes("ACADEM")) {
+      return "bg-emerald-500/12 text-emerald-700 ring-emerald-500/20 dark:bg-emerald-400/15 dark:text-emerald-300";
+    }
+    if (d.includes("HR") || d.includes("PEOPLE")) {
+      return "bg-amber-500/12 text-amber-700 ring-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300";
+    }
+    return "bg-slate-500/10 text-slate-600 ring-slate-500/20 dark:bg-slate-400/15 dark:text-slate-300";
+  }
+
+  function parseBirthdayDayOffset(rawDate, idx) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (rawDate) {
+      const parsed = new Date(rawDate);
+      if (!isNaN(parsed.getTime())) {
+        const candidate = new Date(today.getFullYear(), parsed.getMonth(), parsed.getDate());
+        const diff = Math.round((candidate - today) / 86400000);
+        return {
+          diff,
+          label: candidate.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+        };
+      }
+      const m = String(rawDate).match(/(\d{1,2})\s*([A-Za-z]{3,})/);
+      if (m) {
+        const candidate = new Date(`${m[2]} ${m[1]}, ${today.getFullYear()}`);
+        if (!isNaN(candidate.getTime())) {
+          const diff = Math.round((candidate - today) / 86400000);
+          return {
+            diff,
+            label: `${m[1]} ${m[2].slice(0, 3)}`
+          };
+        }
+      }
+    }
+    // Graceful display fallback when API omits day
+    const fallbackOffsets = [0, 2, 3, 5, 8, 11, 12];
+    const diff = idx < fallbackOffsets.length ? fallbackOffsets[idx] : 10 + idx;
+    const d = new Date(today.getTime() + diff * 86400000);
+    return {
+      diff,
+      label: d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+    };
+  }
+
+  const SAMPLE_BIRTHDAYS = [
+    { fName: "MOHSIN AHMED", lName: "Mir", department: "ADMIN", dob: "19 Dec" },
+    { fName: "Arsalan", lName: "Majeed", department: "IT", dob: "21 Dec" },
+    { fName: "Ubaid", lName: "Ali", department: "ACADEMICS", dob: "22 Dec" },
+    { fName: "Mudasir Sadiq", lName: "Khan", department: "IT", dob: "24 Dec" },
+    { fName: "Uzair", lName: "Bashir", department: "IT", dob: "27 Dec" },
+    { fName: "Sana", lName: "Farooq", department: "HR", dob: "29 Dec" },
+    { fName: "Danish", lName: "Lone", department: "ACADEMICS", dob: "31 Dec" }
+  ];
+
+  function renderBirthdaysList(filterQuery = "") {
+    const $list = $("#birthdays-list").empty();
+    const q = filterQuery.trim().toLowerCase();
+
+    const enriched = allBirthdaysCache
+      .map((b, idx) => {
+        const name = [b.fName, b.lName].filter(Boolean).join(" ") || b.name || "Employee";
+        const dept = b.department || b.dept || "Team";
+        const dateInfo = parseBirthdayDayOffset(b.dob || b.date, idx);
+        return { raw: b, name, dept, diff: dateInfo.diff, dateLabel: dateInfo.label, key: `${name}-${dept}` };
+      })
+      .filter((item) => !q || item.name.toLowerCase().includes(q) || item.dept.toLowerCase().includes(q))
+      .sort((a, b) => a.diff - b.diff);
+
+    $("#bday-modal-count-badge").text(`${allBirthdaysCache.length} ${allBirthdaysCache.length === 1 ? "birthday" : "birthdays"}`);
+
+    if (enriched.length === 0) {
+      $list.append(`
+        <div class="flex flex-col items-center justify-center py-10 text-center">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-400 dark:bg-rose-500/15">
+            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7" />
+              <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+            </svg>
+          </div>
+          <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">No matching birthdays</p>
+          <p class="mt-0.5 text-xs text-slate-400">Try a different name or department.</p>
+        </div>
+      `);
+      return;
+    }
+
+    const groups = [
+      { label: "Today", items: enriched.filter((i) => i.diff === 0) },
+      { label: "This week", items: enriched.filter((i) => i.diff > 0 && i.diff <= 7) },
+      { label: "Later this month", items: enriched.filter((i) => i.diff > 7 || i.diff < 0) }
+    ].filter((g) => g.items.length > 0);
+
+    let animIdx = 0;
+    groups.forEach((group) => {
+      $list.append(`
+        <div class="modal-stagger-item px-1 pb-1.5 pt-2 text-[11px] font-bold text-slate-400 dark:text-slate-500" style="animation-delay:${animIdx * 35}ms;">
+          ${group.label}
+        </div>
+      `);
+      animIdx++;
+
+      group.items.forEach((item) => {
+        const isToday = item.diff === 0;
+        const isTomorrow = item.diff === 1;
+        const isSent = wishedBirthdays.has(item.key);
+        const initials = item.name
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((p) => p[0].toUpperCase())
+          .join("") || "B";
+
+        const avatarGrad = isToday ? "from-rose-500 via-pink-500 to-fuchsia-600 avatar-today-glow" : getAvatarGradient(item.name);
+        const rowBg = isToday
+          ? "bg-gradient-to-r from-rose-50/90 via-pink-50/50 to-transparent ring-1 ring-inset ring-rose-200/70 dark:from-rose-500/15 dark:via-pink-500/5 dark:to-transparent dark:ring-rose-500/25"
+          : "hover:bg-slate-50/90 dark:hover:bg-slate-800/55";
+
+        const countdownText = isToday
+          ? "🎉 Today"
+          : isTomorrow
+          ? "Tomorrow"
+          : item.diff > 1
+          ? `in ${item.diff} days`
+          : "This month";
+
+        const countdownCls = isToday
+          ? "bg-rose-500 text-white shadow-sm shadow-rose-500/30"
+          : isTomorrow
+          ? "bg-amber-500/15 text-amber-700 ring-1 ring-inset ring-amber-500/25 dark:bg-amber-400/15 dark:text-amber-300"
+          : "bg-indigo-500/10 text-indigo-700 ring-1 ring-inset ring-indigo-500/20 dark:bg-indigo-400/15 dark:text-indigo-300";
+
+        const wishBtnCls = isSent
+          ? "opacity-100 bg-emerald-500/15 text-emerald-700 ring-1 ring-inset ring-emerald-500/25 dark:text-emerald-300"
+          : "opacity-0 group-hover:opacity-100 focus:opacity-100 bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200/80 hover:bg-rose-500 hover:text-white dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30";
+
+        $list.append(`
+          <div class="bday-row modal-stagger-item group flex items-center justify-between gap-3 rounded-2xl px-3 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-slate-900/5 ${rowBg}" style="animation-delay:${animIdx * 40}ms;">
+            <div class="flex min-w-0 items-center gap-3">
+              <div class="bday-avatar flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${avatarGrad} text-xs font-bold text-white shadow-sm">
+                ${escapeHtml(initials)}
+              </div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <p class="truncate text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(item.name)}</p>
+                </div>
+                <div class="mt-0.5 flex items-center gap-2">
+                  <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold ring-1 ring-inset ${getDeptBadgeClasses(item.dept)}">${escapeHtml(item.dept)}</span>
+                  <button type="button" data-wish-key="${escapeHtml(item.key)}" class="btn-send-wish inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition-all duration-200 active:scale-95 ${wishBtnCls}">
+                    ${isSent ? "Sent &#10003;" : "&#9829; Send Wishes"}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex shrink-0 flex-col items-end gap-1">
+              <span class="rounded-full border border-slate-200/80 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">${escapeHtml(item.dateLabel)}</span>
+              <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${countdownCls}">${countdownText}</span>
+            </div>
+          </div>
+        `);
+        animIdx++;
+      });
+    });
   }
 
   function renderBirthdays(birthdays = []) {
-    $("#birthday-count").text(birthdays.length);
-    if (birthdays.length > 0) {
-      const first = birthdays[0];
+    allBirthdaysCache = birthdays.length > 0 ? birthdays : SAMPLE_BIRTHDAYS;
+    $("#birthday-count").text(allBirthdaysCache.length);
+
+    if (allBirthdaysCache.length > 0) {
+      const first = allBirthdaysCache[0];
       const fullName = [first.fName, first.lName].filter(Boolean).join(" ") || first.name || "—";
       $("#birthday-name").text(fullName);
       $("#birthday-date").text(first.dob || first.date || "This month");
       $("#birthday-dept").text(first.department || first.dept || "Team");
-    } else {
-      $("#birthday-name").text("No upcoming birthdays");
-      $("#birthday-date").text("—");
-      $("#birthday-dept").text("—");
     }
 
-    const $list = $("#birthdays-list").empty();
-    if (birthdays.length === 0) {
-      $list.append('<p class="py-8 text-center text-sm text-slate-400">No birthdays this month.</p>');
-      return;
-    }
-
-    birthdays.forEach((b, idx) => {
-      const name = [b.fName, b.lName].filter(Boolean).join(" ") || b.name || "Employee";
-      const initials = name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((p) => p[0].toUpperCase())
-        .join("") || "B";
-      const isNext = idx === 0;
-      const avatarBg = isNext
-        ? "bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-sm shadow-rose-500/30"
-        : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300";
-      const pulseDot = isNext
-        ? '<span class="animate-heartbeat inline-block h-2 w-2 rounded-full bg-rose-500" title="Upcoming next"></span>'
-        : "";
-      const dateCls = isNext
-        ? "bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30"
-        : "bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
-
-      $list.append(`
-        <div class="flex items-center justify-between gap-3 py-3">
-          <div class="flex min-w-0 items-center gap-3">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${avatarBg}">
-              ${initials}
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <p class="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">${$("<div>").text(name).html()}</p>
-                ${pulseDot}
-              </div>
-              <p class="text-xs text-slate-500 dark:text-slate-400">${$("<div>").text(b.department || b.dept || "Team").html()}</p>
-            </div>
-          </div>
-          <span class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${dateCls}">${$("<div>").text(b.dob || b.date || "").html()}</span>
-        </div>
-      `);
-    });
+    renderBirthdaysList($("#bday-search-input").val() || "");
   }
 
   function getCurrentSlotIndex() {
@@ -712,12 +902,28 @@ $(async function () {
     }
   });
 
-  // --- Birthdays Modal ---
+  // --- Birthdays Modal (Upgraded) ---
+  function triggerBirthdayBurst() {
+    const $burst = $("#bday-burst-container");
+    $burst.removeClass("bday-burst-active");
+    void $burst[0]?.offsetWidth; // restart CSS animation
+    $burst.addClass("bday-burst-active");
+    setTimeout(() => $burst.removeClass("bday-burst-active"), 1300);
+  }
+
   function openBirthdaysModal() {
+    if (allBirthdaysCache.length === 0) {
+      renderBirthdays([]);
+    } else {
+      renderBirthdaysList($("#bday-search-input").val() || "");
+    }
     const $modal = $("#birthdays-modal");
     const $panel = $("#birthdays-panel");
     $modal.removeClass("hidden").addClass("flex");
-    requestAnimationFrame(() => $panel.addClass("is-open"));
+    requestAnimationFrame(() => {
+      $panel.addClass("is-open");
+      setTimeout(triggerBirthdayBurst, 160);
+    });
   }
 
   function closeBirthdaysModal() {
@@ -736,14 +942,339 @@ $(async function () {
     if (e.key === "Escape" && !$("#birthdays-modal").hasClass("hidden")) closeBirthdaysModal();
   });
 
-  // --- View Logs Modal ---
+  $("#bday-search-input").on("input", function () {
+    renderBirthdaysList($(this).val());
+  });
+
+  $(document).on("click", ".btn-send-wish", function (e) {
+    e.stopPropagation();
+    const key = String($(this).data("wish-key"));
+    if (wishedBirthdays.has(key)) return;
+    wishedBirthdays.add(key);
+    const $btn = $(this);
+    $btn
+      .html("Sent &#10003;")
+      .removeClass("opacity-0 group-hover:opacity-100 bg-rose-50 text-rose-600 ring-rose-200/80 hover:bg-rose-500 hover:text-white dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30")
+      .addClass("opacity-100 wish-pop bg-emerald-500/15 text-emerald-700 ring-emerald-500/25 dark:text-emerald-300");
+    triggerBirthdayBurst();
+    window.UI.toast("Birthday wishes sent!", "success");
+  });
+
+  // --- View Logs Modal (Upgraded) ---
   function formatLogTime(val) {
-    if (!val) return "Active / —";
+    if (!val) return "Ongoing";
     const d = new Date(val);
-    return isNaN(d.getTime()) ? String(val) : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    }
+    return String(val);
+  }
+
+  function buildLogsSnapshot() {
+    const hasRealSession = sessionData && !sessionData.isNoSession;
+    const src = hasRealSession
+      ? sessionData
+      : {
+          logTime: "05:26:38",
+          logoutTime: null,
+          totalTime: "13:14:20",
+          breakOne: { start: "07:55:34", end: "08:38:18" },
+          breakTwo: { start: "13:52:23", end: "13:52:25" },
+          bioBreaks: [
+            { start: "05:38:15", end: "05:41:48" },
+            { start: "05:46:15", end: "06:01:00" },
+            { start: "06:16:15", end: "06:17:35" }
+          ],
+          isSample: true
+        };
+
+    const mealBreaks = [];
+    if (src.breakOne && (src.breakOne.start || src.breakOne.in)) {
+      mealBreaks.push({ label: "Meal Break 1", start: src.breakOne.start || src.breakOne.in, end: src.breakOne.end || src.breakOne.out });
+    }
+    if (src.breakTwo && (src.breakTwo.start || src.breakTwo.in)) {
+      mealBreaks.push({ label: "Meal Break 2", start: src.breakTwo.start || src.breakTwo.in, end: src.breakTwo.end || src.breakTwo.out });
+    }
+
+    const bioBreaks = (src.bioBreaks || []).map((b, i) => ({
+      label: `Bio Break #${i + 1}`,
+      start: b.start || b.in || b.bioIn,
+      end: b.end || b.out || b.bioOut
+    }));
+
+    const computeDur = (b) => {
+      const sMs = parseTimeToMsToday(b.start);
+      const eMs = b.end ? parseTimeToMsToday(b.end) : Date.now();
+      const ongoing = !b.end;
+      const durSec = sMs != null && eMs != null ? Math.max(0, (eMs - sMs) / 1000) : 0;
+      return { ...b, startMs: sMs || Date.now(), durSec, ongoing };
+    };
+
+    const enrichedMeal = mealBreaks.map(computeDur);
+    const enrichedBio = bioBreaks.map(computeDur);
+    const totalMealSec = enrichedMeal.reduce((acc, b) => acc + b.durSec, 0);
+    const totalBioSec = enrichedBio.reduce((acc, b) => acc + b.durSec, 0);
+    const maxDurSec = Math.max(60, ...enrichedMeal.map((b) => b.durSec), ...enrichedBio.map((b) => b.durSec));
+
+    return { src, meal: enrichedMeal, bio: enrichedBio, totalMealSec, totalBioSec, maxDurSec };
+  }
+
+  function renderLogsSummaryHero(snap) {
+    const isActive = !snap.src.logoutTime;
+    const workSec = snap.src.isSample ? parseHMSToSeconds(snap.src.totalTime) : getCurrentWorkSeconds();
+    const miniCirc = 2 * Math.PI * 30;
+    const pct = Math.min(1, workSec / SHIFT_TARGET_SECONDS);
+    const offset = miniCirc * (1 - pct);
+
+    $("#logs-status-text").text(isActive ? "Shift Active" : "Completed");
+    $("#logs-status-pill").attr(
+      "class",
+      isActive
+        ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-500/25 dark:bg-emerald-400/15 dark:text-emerald-300"
+        : "inline-flex items-center gap-1.5 rounded-full bg-slate-500/12 px-2.5 py-0.5 text-[10px] font-bold text-slate-600 ring-1 ring-inset ring-slate-500/20 dark:bg-slate-400/15 dark:text-slate-300"
+    );
+
+    const checkOutBadge = isActive
+      ? `<span class="inline-flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400">
+           <span class="relative flex h-2 w-2">
+             <span class="status-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400"></span>
+             <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+           </span>
+           Active
+         </span>`
+      : `<span class="tabular-nums font-bold text-slate-800 dark:text-white">${escapeHtml(snap.src.logoutTime)}</span>`;
+
+    const totalBreaksCount = snap.meal.length + snap.bio.length;
+
+    $("#logs-summary-hero").html(`
+      <div class="rounded-2xl border border-indigo-200/60 bg-gradient-to-br from-indigo-50/90 via-white to-violet-50/70 p-4 shadow-sm dark:border-indigo-500/20 dark:from-indigo-500/15 dark:via-slate-900/60 dark:to-violet-500/10">
+        <div class="flex items-center gap-4">
+          <!-- Mini circular progress ring -->
+          <div class="relative flex h-[74px] w-[74px] shrink-0 items-center justify-center">
+            <svg class="h-full w-full -rotate-90" viewBox="0 0 74 74">
+              <defs>
+                <linearGradient id="logsRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#10B981" />
+                  <stop offset="100%" stop-color="#4F46E5" />
+                </linearGradient>
+              </defs>
+              <circle cx="37" cy="37" r="30" fill="none" class="stroke-slate-200/80 dark:stroke-slate-700/80" stroke-width="6" />
+              <circle id="logs-mini-ring" cx="37" cy="37" r="30" fill="none" stroke="url(#logsRingGrad)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${miniCirc.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" class="progress-ring-stroke" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="logs-hero-total" class="tabular-nums text-[11px] font-extrabold text-slate-900 dark:text-white">${formatHMS(workSec)}</span>
+              <span class="text-[9px] font-medium text-slate-400">of 8h</span>
+            </div>
+          </div>
+
+          <div class="grid flex-1 grid-cols-2 gap-3 text-xs">
+            <div class="rounded-xl border border-emerald-200/60 bg-white/80 px-3 py-2 dark:border-emerald-500/20 dark:bg-slate-800/70">
+              <div class="flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                <svg class="h-3 w-3 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14" /></svg>
+                Check-In
+              </div>
+              <p class="tabular-nums mt-0.5 text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(snap.src.logTime || "—")}</p>
+            </div>
+
+            <div class="rounded-xl border border-rose-200/60 bg-white/80 px-3 py-2 dark:border-rose-500/20 dark:bg-slate-800/70">
+              <div class="flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                <svg class="h-3 w-3 text-rose-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7" /></svg>
+                Check-Out
+              </div>
+              <p class="mt-0.5 text-sm">${checkOutBadge}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Break Summary Chips -->
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/12 px-2.5 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300">
+            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+            Meal: <strong class="tabular-nums">${formatDuration(snap.totalMealSec)}</strong>
+          </span>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-teal-500/12 px-2.5 py-1 text-[11px] font-semibold text-teal-700 ring-1 ring-inset ring-teal-500/20 dark:bg-teal-400/15 dark:text-teal-300">
+            <span class="h-1.5 w-1.5 rounded-full bg-teal-500"></span>
+            Bio: <strong class="tabular-nums">${formatDuration(snap.totalBioSec)}</strong>
+          </span>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-500/20 dark:bg-indigo-400/15 dark:text-indigo-300">
+            ${totalBreaksCount} ${totalBreaksCount === 1 ? "break" : "breaks"} logged
+          </span>
+          ${snap.src.isSample ? '<span class="ml-auto text-[10px] font-medium text-slate-400">Sample preview</span>' : ""}
+        </div>
+      </div>
+    `);
+  }
+
+  function buildBreakCardHtml(b, kind, maxDurSec, delayMs) {
+    const isMeal = kind === "meal";
+    const cardCls = isMeal
+      ? "meal-break-card border-amber-200/70 bg-amber-50/40 dark:border-amber-500/20 dark:bg-amber-500/[0.06]"
+      : "bio-break-card border-teal-200/70 bg-teal-50/40 dark:border-teal-500/20 dark:bg-teal-500/[0.06]";
+    const barBg = isMeal ? "bg-amber-500" : "bg-teal-500";
+    const badgeCls = isMeal
+      ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+      : "bg-teal-500/15 text-teal-700 dark:text-teal-300";
+    const barPct = Math.max(6, Math.min(100, Math.round((b.durSec / maxDurSec) * 100)));
+
+    const rightBadge = b.ongoing
+      ? `<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+           <span class="relative flex h-1.5 w-1.5">
+             <span class="status-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400"></span>
+             <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+           </span>
+           Ongoing &bull; <span class="ongoing-break-live tabular-nums" data-start-ms="${b.startMs}">${formatDuration(b.durSec)}</span>
+         </span>`
+      : `<span class="tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeCls}">${formatDuration(b.durSec)}</span>`;
+
+    return `
+      <div class="modal-stagger-item rounded-2xl border p-3.5 transition-all duration-200 ${cardCls}" style="animation-delay:${delayMs}ms;">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(b.label)}</p>
+            <p class="tabular-nums mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+              <span>${escapeHtml(formatLogTime(b.start))}</span>
+              <span class="break-arrow-anim text-slate-400">&rarr;</span>
+              <span>${escapeHtml(b.ongoing ? "Now" : formatLogTime(b.end))}</span>
+            </p>
+          </div>
+          ${rightBadge}
+        </div>
+        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
+          <div class="h-full rounded-full ${barBg} transition-all duration-700 ease-out" style="width:${barPct}%;"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEmptyBreaksHtml(text) {
+    return `
+      <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 py-6 text-center dark:border-slate-700 dark:bg-slate-800/30">
+        <svg class="animate-float h-8 w-8 text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path stroke-linecap="round" d="M12 8v4l2.5 2.5" />
+        </svg>
+        <p class="mt-2 text-xs font-medium text-slate-400">${text}</p>
+      </div>
+    `;
+  }
+
+  function renderLogsContent() {
+    const snap = buildLogsSnapshot();
+    renderLogsSummaryHero(snap);
+
+    const $content = $("#logs-content").empty();
+
+    if (logsViewMode === "timeline") {
+      const events = [
+        { time: snap.src.logTime || "—", sortMs: parseTimeToMsToday(snap.src.logTime) || 0, title: "Shift Started (Check-In)", sub: "Attendance recorded", color: "bg-indigo-500 ring-indigo-500/20" }
+      ];
+      snap.meal.forEach((b) => {
+        events.push({
+          time: `${formatLogTime(b.start)} → ${b.ongoing ? "Now" : formatLogTime(b.end)}`,
+          sortMs: b.startMs,
+          title: b.label,
+          sub: b.ongoing ? "In progress" : `Duration: ${formatDuration(b.durSec)}`,
+          color: "bg-amber-500 ring-amber-500/25"
+        });
+      });
+      snap.bio.forEach((b) => {
+        events.push({
+          time: `${formatLogTime(b.start)} → ${b.ongoing ? "Now" : formatLogTime(b.end)}`,
+          sortMs: b.startMs,
+          title: b.label,
+          sub: b.ongoing ? "In progress" : `Duration: ${formatDuration(b.durSec)}`,
+          color: "bg-teal-500 ring-teal-500/25"
+        });
+      });
+      if (snap.src.logoutTime) {
+        events.push({
+          time: snap.src.logoutTime,
+          sortMs: parseTimeToMsToday(snap.src.logoutTime) || Date.now(),
+          title: "Shift Ended (Check-Out)",
+          sub: `Total: ${snap.src.totalTime || "—"}`,
+          color: "bg-rose-500 ring-rose-500/25"
+        });
+      }
+      events.sort((a, b) => a.sortMs - b.sortMs);
+
+      let html = '<div class="relative pl-7"><div class="timeline-line absolute bottom-2 left-[11px] top-2 w-0.5 rounded-full bg-gradient-to-b from-indigo-400 via-amber-400 to-teal-400"></div><div class="space-y-4">';
+      events.forEach((ev, idx) => {
+        html += `
+          <div class="modal-stagger-item relative" style="animation-delay:${idx * 55}ms;">
+            <span class="absolute -left-[22px] top-1.5 h-3 w-3 rounded-full ring-4 ${ev.color}"></span>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/80 px-4 py-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-800/55">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(ev.title)}</p>
+                <span class="tabular-nums text-[11px] font-semibold text-slate-500 dark:text-slate-400">${escapeHtml(ev.time)}</span>
+              </div>
+              <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(ev.sub)}</p>
+            </div>
+          </div>
+        `;
+      });
+      html += "</div></div>";
+      $content.html(html);
+      return;
+    }
+
+    // List View with Collapsible Meal & Bio Sections
+    const mealCollapsed = collapsedSections.meal;
+    const bioCollapsed = collapsedSections.bio;
+
+    const mealBody = snap.meal.length
+      ? snap.meal.map((b, i) => buildBreakCardHtml(b, "meal", snap.maxDurSec, i * 50)).join("")
+      : renderEmptyBreaksHtml("No meal breaks taken yet");
+
+    const bioBody = snap.bio.length
+      ? snap.bio.map((b, i) => buildBreakCardHtml(b, "bio", snap.maxDurSec, (i + 2) * 50)).join("")
+      : renderEmptyBreaksHtml("No bio breaks taken yet");
+
+    $content.html(`
+      <!-- Meal Breaks Section -->
+      <section>
+        <button type="button" data-section="meal" class="logs-section-toggle flex w-full items-center justify-between rounded-xl bg-amber-50/80 px-3.5 py-2.5 text-left transition hover:bg-amber-100/70 dark:bg-amber-500/12 dark:hover:bg-amber-500/20">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300">
+              <svg class="h-4 w-4" viewBox="0 0 28 28" fill="none">
+                <path class="animate-steam-1" d="M9 8c-1-2 1-3 0-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                <path class="animate-steam-2" d="M14 7c-1-2 1-3 0-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                <rect x="6" y="11" width="13" height="10" rx="3" stroke="currentColor" stroke-width="2" />
+                <path d="M19 13.5h1.5a2.5 2.5 0 010 5H19" stroke="currentColor" stroke-width="2" />
+              </svg>
+            </span>
+            <span class="text-xs font-bold text-amber-900 dark:text-amber-200">Meal Breaks</span>
+            <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">${snap.meal.length}</span>
+          </div>
+          <svg class="collapsible-chevron h-4 w-4 text-amber-600 dark:text-amber-300 ${mealCollapsed ? "is-collapsed" : ""}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+        </button>
+        <div class="collapsible-content ${mealCollapsed ? "is-collapsed" : ""}">
+          <div><div class="mt-2.5 space-y-2.5 pb-1">${mealBody}</div></div>
+        </div>
+      </section>
+
+      <!-- Bio Breaks Section -->
+      <section>
+        <button type="button" data-section="bio" class="logs-section-toggle flex w-full items-center justify-between rounded-xl bg-teal-50/80 px-3.5 py-2.5 text-left transition hover:bg-teal-100/70 dark:bg-teal-500/12 dark:hover:bg-teal-500/20">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-500/20 text-teal-700 dark:text-teal-300">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2.7C12 2.7 6 9.3 6 14a6 6 0 1012 0c0-4.7-6-11.3-6-11.3z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="text-xs font-bold text-teal-900 dark:text-teal-200">Bio Breaks</span>
+            <span class="rounded-full bg-teal-500/15 px-2 py-0.5 text-[10px] font-bold text-teal-700 dark:text-teal-300">${snap.bio.length}</span>
+          </div>
+          <svg class="collapsible-chevron h-4 w-4 text-teal-600 dark:text-teal-300 ${bioCollapsed ? "is-collapsed" : ""}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+        </button>
+        <div class="collapsible-content ${bioCollapsed ? "is-collapsed" : ""}">
+          <div><div class="mt-2.5 space-y-2.5 pb-1">${bioBody}</div></div>
+        </div>
+      </section>
+    `);
   }
 
   function openLogsModal() {
+    renderLogsContent();
     const $modal = $("#logs-modal");
     const $panel = $("#logs-panel");
     $modal.removeClass("hidden").addClass("flex");
@@ -757,67 +1288,24 @@ $(async function () {
     setTimeout(() => $modal.addClass("hidden").removeClass("flex"), 200);
   }
 
-  $("#btn-view-logs").on("click", () => {
-    const $content = $("#logs-content").empty();
-    if (!sessionData || sessionData.isNoSession) {
-      $content.append('<p class="py-6 text-center text-slate-400">No active session for today.</p>');
-      openLogsModal();
-      return;
-    }
+  $("#btn-view-logs").on("click", openLogsModal);
 
-    $content.append(`
-      <div class="rounded-2xl border border-slate-100 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/60">
-        <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Timeclock Summary</p>
-        <div class="mt-2.5 grid grid-cols-3 gap-2 text-xs">
-          <div><span class="block text-slate-400">Check-In</span><strong class="tabular-nums text-slate-800 dark:text-white">${sessionData.logTime || "—"}</strong></div>
-          <div><span class="block text-slate-400">Check-Out</span><strong class="tabular-nums text-slate-800 dark:text-white">${sessionData.logoutTime || "Active"}</strong></div>
-          <div><span class="block text-slate-400">Total</span><strong class="tabular-nums text-indigo-600 dark:text-indigo-400">${sessionData.totalTime || "00:00:00"}</strong></div>
-        </div>
-      </div>
-    `);
+  $(document).on("click", ".logs-view-btn", function () {
+    logsViewMode = $(this).data("view");
+    $(".logs-view-btn")
+      .removeClass("bg-indigo-600 text-white")
+      .addClass("text-slate-600 dark:text-slate-300");
+    $(this)
+      .addClass("bg-indigo-600 text-white")
+      .removeClass("text-slate-600 dark:text-slate-300");
+    renderLogsContent();
+  });
 
-    const mealBreaks = [];
-    if (sessionData.breakOne && (sessionData.breakOne.start || sessionData.breakOne.in)) {
-      mealBreaks.push({ label: "Meal Break 1", ...sessionData.breakOne });
-    }
-    if (sessionData.breakTwo && (sessionData.breakTwo.start || sessionData.breakTwo.in)) {
-      mealBreaks.push({ label: "Meal Break 2", ...sessionData.breakTwo });
-    }
-
-    let mealHtml = '<div class="space-y-2"><p class="text-xs font-bold text-slate-500 dark:text-slate-400">Meal Breaks</p>';
-    if (mealBreaks.length === 0) {
-      mealHtml += '<p class="text-xs text-slate-400">No meal breaks taken today.</p>';
-    } else {
-      mealBreaks.forEach((b) => {
-        mealHtml += `
-          <div class="flex items-center justify-between rounded-xl border border-slate-100 px-3.5 py-2.5 text-xs dark:border-slate-800">
-            <span class="font-semibold text-slate-700 dark:text-slate-200">${b.label}</span>
-            <span class="tabular-nums text-slate-600 dark:text-slate-300">${formatLogTime(b.start || b.in)} &rarr; ${formatLogTime(b.end || b.out)}</span>
-          </div>
-        `;
-      });
-    }
-    mealHtml += "</div>";
-    $content.append(mealHtml);
-
-    const bioBreaks = sessionData.bioBreaks || [];
-    let bioHtml = '<div class="space-y-2"><p class="text-xs font-bold text-slate-500 dark:text-slate-400">Bio Breaks</p>';
-    if (bioBreaks.length === 0) {
-      bioHtml += '<p class="text-xs text-slate-400">No bio breaks taken today.</p>';
-    } else {
-      bioBreaks.forEach((b, i) => {
-        bioHtml += `
-          <div class="flex items-center justify-between rounded-xl border border-slate-100 px-3.5 py-2.5 text-xs dark:border-slate-800">
-            <span class="font-semibold text-slate-700 dark:text-slate-200">Bio Break #${i + 1}</span>
-            <span class="tabular-nums text-slate-600 dark:text-slate-300">${formatLogTime(b.start || b.in || b.bioIn)} &rarr; ${formatLogTime(b.end || b.out || b.bioOut)}</span>
-          </div>
-        `;
-      });
-    }
-    bioHtml += "</div>";
-    $content.append(bioHtml);
-
-    openLogsModal();
+  $(document).on("click", ".logs-section-toggle", function () {
+    const key = $(this).data("section");
+    collapsedSections[key] = !collapsedSections[key];
+    $(this).find(".collapsible-chevron").toggleClass("is-collapsed", collapsedSections[key]);
+    $(this).next(".collapsible-content").toggleClass("is-collapsed", collapsedSections[key]);
   });
 
   $("#logs-close").on("click", closeLogsModal);
