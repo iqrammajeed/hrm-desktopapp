@@ -13,107 +13,215 @@
 </head>
 <body>
   <div id="app-root">
-    <div class="dashboard-canvas mx-auto max-w-[1440px] space-y-6 pb-8">
+    <div class="dashboard-canvas mx-auto max-w-[1440px] space-y-6 pb-10">
       <div class="dashboard-mesh" aria-hidden="true">
         <div class="mesh-orb mesh-orb-1"></div>
         <div class="mesh-orb mesh-orb-2"></div>
+        <div class="mesh-orb mesh-orb-3"></div>
       </div>
 
-      <!-- Header -->
-      <header class="glass-card dash-enter dash-delay-1 flex flex-wrap items-center justify-between gap-4 rounded-[24px] px-6 py-4">
-        <div>
-          <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">Attendance Dashboard</h1>
-          <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Your personal monthly attendance register view</p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="inline-flex items-center rounded-full border border-slate-200 bg-white/90 p-0.5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <button id="ar-prev-month" type="button" aria-label="Previous month" class="flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600 dark:text-slate-400">&larr;</button>
-            <select id="ar-month" aria-label="Month" class="bg-transparent px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none dark:text-slate-100">
-              <option value="1">January</option>
-              <option value="2">February</option>
-              <option value="3">March</option>
-              <option value="4">April</option>
-              <option value="5">May</option>
-              <option value="6">June</option>
-              <option value="7">July</option>
-              <option value="8">August</option>
-              <option value="9">September</option>
-              <option value="10">October</option>
-              <option value="11">November</option>
-              <option value="12">December</option>
-            </select>
-            <button id="ar-next-month" type="button" aria-label="Next month" class="flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600 dark:text-slate-400">&rarr;</button>
+      <!-- 1. Gradient Glass Header -->
+      <header class="glass-card dash-enter dash-delay-1 relative overflow-hidden rounded-[24px] px-6 py-4">
+        <div class="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-gradient-to-br from-indigo-500/18 via-violet-500/12 to-transparent blur-2xl"></div>
+        <div class="relative flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/30">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="17" rx="3" />
+                <path stroke-linecap="round" d="M8 2v4M16 2v4M3 9.5h18" />
+                <path stroke-linecap="round" d="M8 14h2M12 14h2M8 17h4" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">Attendance Dashboard</h1>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Your personal monthly attendance register view</p>
+            </div>
           </div>
-          <input id="ar-year" type="number" min="2020" max="2035" aria-label="Year" class="tabular-nums w-20 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-center text-xs font-bold text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="inline-flex items-center rounded-full border border-slate-200 bg-white/90 p-0.5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+              <button id="ar-prev-month" type="button" aria-label="Previous month" class="flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600 active:scale-90 dark:text-slate-400 dark:hover:bg-slate-700">&larr;</button>
+              <select id="ar-month" aria-label="Month" class="bg-transparent px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none dark:text-slate-100">
+                <option value="1">January</option>
+                <option value="2">February</option>
+                <option value="3">March</option>
+                <option value="4">April</option>
+                <option value="5">May</option>
+                <option value="6">June</option>
+                <option value="7">July</option>
+                <option value="8">August</option>
+                <option value="9">September</option>
+                <option value="10">October</option>
+                <option value="11">November</option>
+                <option value="12" selected>December</option>
+              </select>
+              <button id="ar-next-month" type="button" aria-label="Next month" class="flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600 active:scale-90 dark:text-slate-400 dark:hover:bg-slate-700">&rarr;</button>
+            </div>
+            <input id="ar-year" type="number" min="2020" max="2035" value="2026" aria-label="Year" class="tabular-nums w-20 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-center text-xs font-bold text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+            <button id="ar-btn-today" type="button" class="rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-700 ring-1 ring-inset ring-indigo-200/80 transition hover:bg-indigo-600 hover:text-white active:scale-95 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-400/30">
+              Today
+            </button>
+          </div>
         </div>
       </header>
 
-      <!-- Summary Stat Row -->
-      <section class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        <div class="glass-card glass-card-hover dash-enter dash-delay-1 rounded-[20px] p-4">
-          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Present</p>
-          <p id="ar-stat-present" class="tabular-nums mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0</p>
-        </div>
-        <div class="glass-card glass-card-hover dash-enter dash-delay-2 rounded-[20px] p-4">
-          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Week Off (W)</p>
-          <p id="ar-stat-weekoff" class="tabular-nums mt-1.5 text-2xl font-extrabold text-slate-600 dark:text-slate-300">0</p>
-        </div>
-        <div class="glass-card glass-card-hover dash-enter dash-delay-3 rounded-[20px] p-4">
-          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Leaves (S / C / U)</p>
-          <p id="ar-stat-leaves" class="tabular-nums mt-1.5 text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">0</p>
-        </div>
-        <div class="glass-card glass-card-hover dash-enter dash-delay-4 rounded-[20px] p-4">
-          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Missing / Active (M)</p>
-          <p id="ar-stat-missing" class="tabular-nums mt-1.5 text-2xl font-extrabold text-rose-500 dark:text-rose-400">0</p>
-        </div>
-        <div class="glass-card glass-card-hover dash-enter dash-delay-5 rounded-[20px] p-4">
-          <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Absent</p>
-          <p id="ar-stat-absent" class="tabular-nums mt-1.5 text-2xl font-extrabold text-slate-800 dark:text-white">0</p>
-        </div>
-      </section>
-
-      <!-- Register Record View (matches uploaded screenshot) -->
-      <section class="glass-card dash-enter dash-delay-3 overflow-hidden rounded-[24px]">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 px-6 py-4 dark:border-slate-800">
-          <h2 class="text-base font-bold text-slate-900 dark:text-white">Register Record View</h2>
-          <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-emerald-500"></span>Present</span>
-            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded border border-dashed border-slate-300 bg-slate-100"></span>W Week Off</span>
-            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-amber-400"></span>S Sick</span>
-            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-blue-500"></span>C Casual</span>
-            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-orange-500"></span>U Unpaid</span>
-            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-rose-500"></span>M Missing/Active</span>
+      <!-- 2. Attendance Rate Hero + 5 Interactive Summary Cards -->
+      <section class="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <!-- Attendance Rate Ring Hero -->
+        <div class="glass-card glass-card-hover dash-enter dash-delay-1 flex items-center gap-4 rounded-[22px] p-4 xl:col-span-3">
+          <div class="relative flex h-20 w-20 shrink-0 items-center justify-center">
+            <svg class="h-full w-full -rotate-90" viewBox="0 0 80 80">
+              <defs>
+                <linearGradient id="arRateGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#10B981" />
+                  <stop offset="100%" stop-color="#4F46E5" />
+                </linearGradient>
+              </defs>
+              <circle cx="40" cy="40" r="32" fill="none" class="stroke-slate-200 dark:stroke-slate-800" stroke-width="7" />
+              <circle id="ar-rate-ring" cx="40" cy="40" r="32" fill="none" stroke="url(#arRateGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="201.06" stroke-dashoffset="201.06" class="progress-ring-stroke" />
+            </svg>
+            <span id="ar-rate-pct" class="tabular-nums absolute text-sm font-extrabold text-slate-900 dark:text-white">0%</span>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-900 dark:text-white">Attendance Rate</p>
+            <p id="ar-rate-sub" class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Present vs working days</p>
+            <span id="ar-streak-chip" class="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+              &#128293; 12-day streak
+            </span>
           </div>
         </div>
 
-        <div class="overflow-x-auto px-4 py-5">
+        <!-- 5 Interactive Summary Cards -->
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:col-span-9">
+          <button type="button" data-ar-filter="present" class="ar-sum-card glass-card glass-card-hover dash-enter dash-delay-1 rounded-[20px] p-4 text-left transition active:scale-[0.98]">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Present</span>
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+            </div>
+            <p id="ar-stat-present" class="tabular-nums mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0</p>
+            <p id="ar-hint-present" class="mt-1 text-[10px] font-medium text-slate-400">of working days</p>
+          </button>
+
+          <button type="button" data-ar-filter="weekoff" class="ar-sum-card glass-card glass-card-hover dash-enter dash-delay-2 rounded-[20px] p-4 text-left transition active:scale-[0.98]">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Week Off (W)</span>
+              <span class="h-2.5 w-2.5 rounded-full bg-slate-400"></span>
+            </div>
+            <p id="ar-stat-weekoff" class="tabular-nums mt-1.5 text-2xl font-extrabold text-slate-600 dark:text-slate-300">0</p>
+            <p class="mt-1 text-[10px] font-medium text-slate-400">Sundays</p>
+          </button>
+
+          <button type="button" data-ar-filter="leave" class="ar-sum-card glass-card glass-card-hover dash-enter dash-delay-3 rounded-[20px] p-4 text-left transition active:scale-[0.98]">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Leaves (S/C/U)</span>
+              <span class="h-2.5 w-2.5 rounded-full bg-indigo-500"></span>
+            </div>
+            <p id="ar-stat-leaves" class="tabular-nums mt-1.5 text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">0</p>
+            <p class="mt-1 text-[10px] font-medium text-slate-400">Approved leaves</p>
+          </button>
+
+          <button type="button" data-ar-filter="missing" class="ar-sum-card glass-card glass-card-hover dash-enter dash-delay-4 rounded-[20px] p-4 text-left transition active:scale-[0.98]">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Missing (M)</span>
+              <span class="relative flex h-2.5 w-2.5">
+                <span class="status-ping absolute inline-flex h-full w-full rounded-full bg-rose-400"></span>
+                <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+              </span>
+            </div>
+            <p id="ar-stat-missing" class="tabular-nums mt-1.5 text-2xl font-extrabold text-rose-500 dark:text-rose-400">0</p>
+            <p class="mt-1 text-[10px] font-medium text-rose-500/80">Needs review</p>
+          </button>
+
+          <button type="button" data-ar-filter="absent" class="ar-sum-card glass-card glass-card-hover dash-enter dash-delay-5 rounded-[20px] p-4 text-left transition active:scale-[0.98]">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Absent</span>
+              <span class="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+            </div>
+            <p id="ar-stat-absent" class="tabular-nums mt-1.5 text-2xl font-extrabold text-slate-800 dark:text-white">0</p>
+            <p id="ar-hint-absent" class="mt-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Perfect record</p>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Register Record View -->
+      <section class="glass-card dash-enter dash-delay-3 overflow-hidden rounded-[24px]">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 px-6 py-4 dark:border-slate-800">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Register Record View</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Click a legend item to highlight matching days, or any tile for details</p>
+          </div>
+          <div id="ar-legend" class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400"></div>
+        </div>
+
+        <div id="ar-register-scroll" class="overflow-x-auto px-4 py-5">
           <table class="w-full border-separate border-spacing-x-1.5 border-spacing-y-2 text-center">
             <thead id="ar-register-head"></thead>
             <tbody id="ar-register-body"></tbody>
           </table>
         </div>
+
+        <!-- Minimap color strip -->
+        <div class="border-t border-slate-200/60 px-6 py-3 dark:border-slate-800">
+          <div id="ar-minimap" class="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"></div>
+        </div>
       </section>
 
-      <!-- Monthly Calendar Grid View + Selected Day Details -->
+      <!-- 4. Calendar Overview + Selected Day Details -->
       <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div class="glass-card dash-enter dash-delay-4 rounded-[24px] p-6 lg:col-span-8">
+        <!-- Calendar Overview -->
+        <div class="glass-card dash-enter dash-delay-4 rounded-[24px] p-6 lg:col-span-7">
           <div class="mb-4 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Calendar Overview</h3>
-            <span id="ar-cal-label" class="rounded-full bg-indigo-500/12 px-3 py-0.5 text-xs font-bold text-indigo-700 dark:text-indigo-300">—</span>
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Calendar Overview</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Use arrow keys or click any day</p>
+            </div>
+            <span id="ar-cal-label" class="rounded-full bg-indigo-500/12 px-3 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-300">December 2026</span>
           </div>
-          <div class="grid grid-cols-7 gap-2 text-center text-[11px] font-bold text-slate-400">
-            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          <div class="grid grid-cols-7 gap-2 text-center text-[11px] font-bold">
+            <div class="text-rose-500">Sun</div>
+            <div class="text-slate-400">Mon</div>
+            <div class="text-slate-400">Tue</div>
+            <div class="text-slate-400">Wed</div>
+            <div class="text-slate-400">Thu</div>
+            <div class="text-slate-400">Fri</div>
+            <div class="text-slate-400">Sat</div>
           </div>
           <div id="ar-cal-grid" class="mt-2 grid grid-cols-7 gap-2"></div>
         </div>
 
-        <div class="glass-card dash-enter dash-delay-5 rounded-[24px] p-6 lg:col-span-4">
-          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Selected Day Details</h3>
-          <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Click any day tile to inspect punch details</p>
-          <div id="ar-day-detail" class="mt-4 rounded-2xl border border-slate-200/70 bg-slate-50/70 p-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-800/45 dark:text-slate-300">
-            Select a day from the register or calendar above.
+        <!-- Rich Selected Day Details -->
+        <div class="glass-card dash-enter dash-delay-5 flex flex-col rounded-[24px] p-6 lg:col-span-5">
+          <div class="mb-4 flex items-center justify-between gap-2 border-b border-slate-200/60 pb-3 dark:border-slate-800">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Selected Day Details</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Click any day tile to inspect punch details</p>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="ar-day-prev" type="button" aria-label="Previous day" class="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-xs text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">&larr;</button>
+              <button id="ar-day-next" type="button" aria-label="Next day" class="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-xs text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">&rarr;</button>
+            </div>
           </div>
+          <div id="ar-day-detail" class="flex-1 space-y-4"></div>
+        </div>
+      </section>
+
+      <!-- 5. Month at a Glance Strip -->
+      <section class="glass-card dash-enter dash-delay-5 grid grid-cols-2 gap-4 rounded-[22px] p-5 sm:grid-cols-4">
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400">Total Hours Worked</p>
+          <p id="ar-glance-hours" class="tabular-nums mt-1 text-lg font-extrabold text-slate-900 dark:text-white">120.5h</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400">Avg Check-In</p>
+          <p id="ar-glance-checkin" class="tabular-nums mt-1 text-lg font-extrabold text-indigo-600 dark:text-indigo-400">05:27</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400">Late Arrivals</p>
+          <p id="ar-glance-late" class="tabular-nums mt-1 text-lg font-extrabold text-amber-600 dark:text-amber-400">1</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400">Break Overruns</p>
+          <p id="ar-glance-overrun" class="tabular-nums mt-1 text-lg font-extrabold text-rose-500 dark:text-rose-400">0m</p>
         </div>
       </section>
     </div>
