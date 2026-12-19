@@ -1,6 +1,6 @@
 {
   "name": "modern-hrm-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Desktop frontend for Modern HRM Express.js backend",
   "main": "main.js",
   "scripts": {
