@@ -1,5 +1,5 @@
 (function (window, $) {
-  const BASE_URL = "https://api.voctrum.com/api";
+  const BASE_URL = "http://localhost:8005/api";
 
   const Api = {
     async request(method, endpoint, data = null, options = {}) {
