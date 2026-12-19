@@ -126,6 +126,22 @@
     @keyframes steamRise { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: .8; } 100% { opacity: 0; transform: translateY(-12px); } }
     @keyframes dustFloat { 0%,100% { transform: translate(0,0); opacity: .15; } 50% { transform: translate(8px,-16px); opacity: .75; } }
 
+    /* Sound toggle (top-right of the scene) */
+    #scene-parallax { position: relative; }
+    .snd-btn { position: absolute; top: 10px; right: 10px; z-index: 5; width: 34px; height: 34px; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center; color: #fff; cursor: pointer;
+      background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: background .2s, transform .2s; }
+    .snd-btn:hover { background: rgba(255,255,255,.22); transform: scale(1.06); }
+    .snd-btn:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 2px; }
+    .snd-btn svg { width: 18px; height: 18px; }
+    .snd-btn .slash { display: none; }
+    .snd-btn[aria-pressed="false"] .waves { display: none; }
+    .snd-btn[aria-pressed="false"] .slash { display: block; }
+    .snd-btn.snd-wait::after { content: ""; position: absolute; inset: -4px; border-radius: 9999px;
+      border: 2px solid rgba(165,180,252,.85); animation: sndPulse 1.4s ease-out infinite; }
+    @keyframes sndPulse { 0% { transform: scale(.85); opacity: .9; } 100% { transform: scale(1.45); opacity: 0; } }
+
     @keyframes kf-fade{0%{opacity:1}2.5%{opacity:0}94%{opacity:0}97%{opacity:1}100%{opacity:1}}
 @keyframes kf-door{0%{transform:scaleX(1)}1%{transform:scaleX(1)}5.5%{transform:scaleX(.2)}90%{transform:scaleX(.2)}94.5%{transform:scaleX(1)}100%{transform:scaleX(1)}}
 @keyframes kf-doorglow{0%{opacity:0}1%{opacity:0}5.5%{opacity:1}90%{opacity:1}94.5%{opacity:0}100%{opacity:0}}
@@ -742,6 +758,300 @@
         $back.css('transform', 'translate(0,0)');
         $front.css('transform', 'translate(0,0)');
       });
+    });
+  </script>
+  <script>
+    // ---------------------------------------------------------------------
+    // Office scene sound (Web Audio synth, no audio files) + speech.
+    // Locked to the CSS animation: we read the playhead of #scene-fade
+    // (same 14s loop as everything else) and fire sounds as it passes
+    // each percentage below. Pause/loop/--loop changes all stay in sync.
+    // ---------------------------------------------------------------------
+    $(function () {
+      if (document.documentElement.classList.contains('static-scene')) return;
+
+      var PREF_KEY = 'loginSceneSound';
+      var ctx = null, master = null, noiseBuf = null;
+      var enabled = true;
+      try { enabled = localStorage.getItem(PREF_KEY) !== 'off'; } catch (e) {}
+
+      /* ---------- audio engine ---------- */
+      function ensureCtx() {
+        if (ctx) return ctx;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        var comp = ctx.createDynamicsCompressor();
+        master = ctx.createGain();
+        master.gain.value = 0.6;
+        master.connect(comp);
+        comp.connect(ctx.destination);
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        var d = noiseBuf.getChannelData(0);
+        for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        return ctx;
+      }
+
+      function env(g, t, a, peak, d) {
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(peak, t + a);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+      }
+      function tone(type, f0, f1, t, dur, peak) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f0, t);
+        o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
+        env(g, t, 0.004, peak, dur);
+        o.connect(g); g.connect(master);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+      function noise(t, dur, peak, type, f0, q, f1) {
+        var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        s.buffer = noiseBuf; s.loop = true;
+        f.type = type; f.Q.value = q || 1;
+        f.frequency.setValueAtTime(f0, t);
+        if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+        env(g, t, 0.004, peak, dur);
+        s.connect(f); f.connect(g); g.connect(master);
+        s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+      }
+      function creak(t, dur, rise, vol) {
+        var o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+        var f = ctx.createBiquadFilter(), g = ctx.createGain();
+        vol = vol || 1;
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(rise ? 150 : 235, t);
+        o.frequency.linearRampToValueAtTime(rise ? 245 : 140, t + dur);
+        lfo.frequency.value = 14; lg.gain.value = 9;
+        lfo.connect(lg); lg.connect(o.frequency);
+        f.type = 'bandpass'; f.frequency.value = 820; f.Q.value = 6;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.15 * vol, t + dur * 0.25);
+        g.gain.linearRampToValueAtTime(0.11 * vol, t + dur * 0.8);
+        g.gain.linearRampToValueAtTime(0.0001, t + dur);
+        o.connect(f); f.connect(g); g.connect(master);
+        o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+      }
+
+      /* ---------- sound library ---------- */
+      var S = {
+        latch: function (t) {
+          noise(t, 0.025, 0.3, 'bandpass', 3500, 2);
+          tone('square', 700, 320, t, 0.04, 0.07);
+          noise(t + 0.07, 0.03, 0.22, 'bandpass', 2800, 2);
+        },
+        doorOpen: function (t) { S.latch(t); creak(t + 0.08, 0.62, true); },
+        doorClose: function (t) { creak(t, 0.6, false, 0.9); },
+        doorShut: function (t) {
+          tone('sine', 95, 38, t, 0.22, 0.7);
+          noise(t, 0.08, 0.3, 'lowpass', 600, 0.7);
+          S.latch(t + 0.05);
+        },
+        step: function (t, i) {
+          var p = (i % 2 ? 1 : 0.88) * (0.95 + Math.random() * 0.1);
+          tone('sine', 150 * p, 55, t, 0.11, 0.5);
+          noise(t, 0.05, 0.16, 'lowpass', 520, 0.7);
+          noise(t, 0.02, 0.05, 'highpass', 3000, 1);
+        },
+        pop: function (t) { tone('sine', 350, 900, t, 0.09, 0.2); },
+        chairRoll: function (t, dur) {
+          noise(t, dur, 0.13, 'bandpass', 380, 2.2, 820);
+          for (var k = 0; k < 4; k++) noise(t + k * dur / 4, 0.03, 0.05, 'bandpass', 1500, 3);
+        },
+        sit: function (t) {
+          tone('sine', 120, 42, t, 0.2, 0.6);
+          noise(t, 0.14, 0.2, 'lowpass', 900, 0.8);
+          creak(t + 0.05, 0.28, false, 0.7);
+        },
+        bagDrop: function (t) {
+          tone('sine', 100, 45, t, 0.16, 0.45);
+          noise(t, 0.09, 0.18, 'lowpass', 450, 0.8);
+        },
+        clink: function (t) {
+          tone('sine', 2400, 2350, t, 0.26, 0.12);
+          tone('sine', 3600, 3500, t + 0.01, 0.18, 0.07);
+          noise(t, 0.01, 0.05, 'highpass', 5000, 1);
+        },
+        powerOn: function (t) {
+          tone('sine', 500, 1000, t, 0.18, 0.1);
+          tone('sine', 750, 1500, t + 0.06, 0.2, 0.06);
+        },
+        key: function (t, v) {
+          v = v || 1;
+          noise(t, 0.03, 0.34 * v, 'bandpass', 2600 + Math.random() * 1400, 1.2);
+          tone('square', 1800 + Math.random() * 500, 900, t, 0.025, 0.045 * v);
+          noise(t, 0.05, 0.06 * v, 'lowpass', 350, 0.7);
+        },
+        click: function (t, v) {
+          v = v || 1;
+          noise(t, 0.02, 0.3 * v, 'bandpass', 1900, 1.5);
+          tone('square', 1300, 650, t, 0.03, 0.06 * v);
+        },
+        chime: function (t) {
+          tone('sine', 784, 784, t, 0.55, 0.17);
+          tone('sine', 1175, 1175, t + 0.12, 0.7, 0.17);
+        },
+        whoosh: function (t) { noise(t, 0.4, 0.1, 'bandpass', 400, 1.5, 2200); },
+        ding: function (t) {
+          tone('sine', 1319, 1319, t, 0.6, 0.13);
+          tone('sine', 1760, 1760, t + 0.1, 0.7, 0.1);
+        }
+      };
+
+      function pickVoice() {
+        var vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+        var en = vs.filter(function (v) { return /^en[-_]/i.test(v.lang); });
+        var male = en.filter(function (v) { return /(david|mark|guy|george|daniel|alex|male)/i.test(v.name); });
+        return male[0] || en[0] || null;
+      }
+      function sayGoodMorning() {
+        if (!('speechSynthesis' in window)) return;
+        try {
+          speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance('Good morning!');
+          u.lang = 'en-US'; u.rate = 0.95; u.pitch = 0.9; u.volume = 0.9;
+          var v = pickVoice();
+          if (v) u.voice = v;
+          speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+      if ('speechSynthesis' in window) { speechSynthesis.getVoices(); }
+
+      /* ---------- event table (percent of the loop) ---------- */
+      var E = [];
+      function at(p, name, fn) { E.push({ p: p, name: name, fn: fn }); }
+
+      at(1.0, 'door-open', function (t) { S.doorOpen(t); });
+
+      // footsteps: one per leg extreme, same maths as the walk keyframes (6.5% -> 27.5%, 8 half-steps)
+      for (var i = 1; i <= 8; i++) {
+        (function (i) { at(6.5 + i * (21 / 8), 'step', function (t) { S.step(t, i); }); })(i);
+      }
+
+      at(12.0, 'bubble-pop', function (t) { S.pop(t); });
+      at(12.3, 'good-morning', function () { sayGoodMorning(); });
+
+      at(33.0, 'chair-pull', function (t) { S.chairRoll(t, 0.42); });
+      at(38.0, 'sit', function (t) { S.sit(t); });
+      at(39.5, 'chair-in', function (t) { S.chairRoll(t, 0.56); });
+      at(39.9, 'bag-drop', function (t) { S.bagDrop(t); });
+      at(40.5, 'mug-clink', function (t) { S.clink(t); });
+      at(46.5, 'screen-on', function (t) { S.powerOn(t); });
+
+      // typing the email: 10 characters between 48.5% and 55%
+      for (var k = 0; k < 10; k++) {
+        (function (k) { at(48.5 + (k + 1) * 0.65, 'key-email', function (t) { S.key(t); }); })(k);
+      }
+      // typing the password: 6 dots
+      for (var j = 0; j < 6; j++) {
+        (function (j) { at(56 + j * 0.9 + 0.3, 'key-pass', function (t) { S.key(t, 0.9); }); })(j);
+      }
+      at(65.4, 'mouse-down', function (t) { S.click(t); });
+      at(66.2, 'mouse-up', function (t) { S.click(t, 0.5); });
+      at(67.5, 'login-ok', function (t) { S.chime(t); });
+      at(72.0, 'dash-whoosh', function (t) { S.whoosh(t); });
+      at(76.0, 'badge-ding', function (t) { S.ding(t); });
+
+      // relaxed typing while he works (three small bursts)
+      [[77.5, 5], [82.2, 7], [87.0, 6]].forEach(function (b) {
+        for (var n = 0; n < b[1]; n++) {
+          at(b[0] + n * 0.7 + (n % 3) * 0.15, 'key-work', function (t) { S.key(t, 0.7); });
+        }
+      });
+
+      at(90.0, 'door-close', function (t) { S.doorClose(t); });
+      at(94.4, 'door-shut', function (t) { S.doorShut(t); });
+
+      /* ---------- playhead follower ---------- */
+      var DEBUG = !!window.__SCENE_SOUND_DEBUG;
+      if (DEBUG) window.__sceneSoundLog = [];
+      var anim = null, last = null;
+
+      function canPlay() {
+        return enabled && ctx && ctx.state === 'running' && !document.hidden;
+      }
+      function fire(from, to, dur) {
+        for (var n = 0; n < E.length; n++) {
+          var ms = E[n].p / 100 * dur;
+          var hit = from <= to ? (ms > from && ms <= to) : (ms > from || ms <= to);
+          if (hit) {
+            if (DEBUG) window.__sceneSoundLog.push(E[n].name);
+            E[n].fn(ctx.currentTime + 0.01);
+          }
+        }
+      }
+      function tick() {
+        requestAnimationFrame(tick);
+        if (!anim) {
+          var el = document.getElementById('scene-fade');
+          anim = el && el.getAnimations ? el.getAnimations()[0] : null;
+          if (!anim) return;
+        }
+        var ct = anim.currentTime;
+        if (typeof ct !== 'number') return;
+        var dur = anim.effect.getComputedTiming().duration;
+        var phase = ((ct % dur) + dur) % dur;
+        if (last !== null) {
+          var delta = phase - last;
+          if (delta < 0) delta += dur;
+          if (delta > 0 && delta < 300 && canPlay()) fire(last, phase, dur);
+        }
+        last = phase;
+      }
+
+      /* ---------- mute button + autoplay handling ---------- */
+      var $btn = $(
+        '<button id="sound-toggle" class="snd-btn" type="button" aria-label="Toggle scene sound">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" />' +
+            '<g class="waves"><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></g>' +
+            '<line class="slash" x1="16" y1="9" x2="22" y2="15" /><line class="slash" x1="22" y1="9" x2="16" y2="15" />' +
+          '</svg>' +
+        '</button>'
+      );
+      $('#scene-parallax').append($btn);
+
+      function refreshBtn() {
+        var waiting = enabled && (!ctx || ctx.state !== 'running');
+        $btn.attr('aria-pressed', enabled ? 'true' : 'false')
+            .attr('title', !enabled ? 'Sound off' : (waiting ? 'Click anywhere to enable sound' : 'Sound on'))
+            .toggleClass('snd-wait', waiting);
+      }
+      function tryResume() {
+        if (!enabled) return;
+        ensureCtx();
+        if (ctx && ctx.state !== 'running') {
+          ctx.resume().then(refreshBtn, refreshBtn);
+        }
+        refreshBtn();
+      }
+
+      $btn.on('click', function (e) {
+        e.stopPropagation();
+        enabled = !enabled;
+        try { localStorage.setItem(PREF_KEY, enabled ? 'on' : 'off'); } catch (err) {}
+        if (enabled) {
+          ensureCtx();
+          if (ctx) ctx.resume().then(function () { refreshBtn(); if (ctx.state === 'running') S.pop(ctx.currentTime + 0.01); });
+        } else if ('speechSynthesis' in window) {
+          speechSynthesis.cancel();
+        }
+        refreshBtn();
+      });
+
+      // Browsers/Electron may block audio until the first interaction
+      $(document).on('pointerdown.sceneSound keydown.sceneSound', function () {
+        tryResume();
+        if (ctx && ctx.state === 'running') $(document).off('.sceneSound');
+      });
+      $(document).on('visibilitychange', function () {
+        if (document.hidden && 'speechSynthesis' in window) speechSynthesis.cancel();
+      });
+
+      tryResume();
+      setTimeout(refreshBtn, 400);
+      requestAnimationFrame(tick);
     });
   </script>
 </body>
