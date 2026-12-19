@@ -178,6 +178,75 @@ $(async function () {
     }
   });
 
+  // --- Passwordless Email + PIN Login Toggle ---
+  $form.after(`
+    <div id="login-pin-toggle-wrap" class="mt-4 text-center">
+      <button id="btn-show-pin-login" type="button" class="text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 hover:underline">
+        Sign in with PIN instead &rarr;
+      </button>
+    </div>
+    <form id="login-pin-form" class="mt-5 hidden space-y-4">
+      <div class="rounded-2xl border border-indigo-200/70 bg-indigo-50/70 p-3.5 text-center">
+        <p class="text-sm font-bold text-slate-900">Sign in with PIN</p>
+        <p class="mt-0.5 text-xs text-slate-500">Enter your email and 6 or 8 digit PIN.</p>
+      </div>
+      <div id="login-pin-error" class="hidden rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600"></div>
+      <div>
+        <label for="pin-email" class="mb-1 block text-xs font-semibold text-slate-700">Work Email</label>
+        <input id="pin-email" type="email" required placeholder="you@voctrum.com" class="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+      </div>
+      <div>
+        <label for="pin-code" class="mb-1 block text-xs font-semibold text-slate-700">PIN (6 or 8 digits)</label>
+        <input id="pin-code" type="password" inputmode="numeric" maxlength="8" required placeholder="••••••" class="tabular-nums block w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-center text-xl font-extrabold tracking-[0.35em] text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+      </div>
+      <button id="login-pin-submit" type="submit" class="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-95">Sign In with PIN</button>
+      <button id="login-pin-back" type="button" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">&larr; Back to password login</button>
+    </form>
+  `);
+
+  $("#btn-show-pin-login").on("click", () => {
+    $("#pin-email").val($("#email").val().trim());
+    $form.addClass("hidden");
+    $("#login-pin-toggle-wrap").addClass("hidden");
+    $("#login-pin-form").removeClass("hidden");
+    ($("#pin-email").val() ? $("#pin-code") : $("#pin-email")).focus();
+  });
+
+  $("#login-pin-back").on("click", () => {
+    $("#login-pin-form").addClass("hidden");
+    $form.removeClass("hidden");
+    $("#login-pin-toggle-wrap").removeClass("hidden");
+  });
+
+  $("#login-pin-form").on("submit", async function (e) {
+    e.preventDefault();
+    const email = $("#pin-email").val().trim();
+    const pin = $("#pin-code").val().trim();
+    const $err = $("#login-pin-error").addClass("hidden").text("");
+    const $btn = $("#login-pin-submit").prop("disabled", true).text("Signing in...");
+
+    try {
+      const res = await window.Api.post("/Unified-Login-PIN", { email, pin, role: "employee" }, { skipAuthRedirect: true, suppressErrorToast: true });
+      if (res?.requiresTwoFactor && res?.tempToken) {
+        $("#login-pin-form").addClass("hidden");
+        saveEmail(email);
+        showTwoFactorStep(res.tempToken);
+        return;
+      }
+      if (res?.user) {
+        await window.electronAPI.saveToken("cookie-session");
+        localStorage.setItem("hrm_user", JSON.stringify(res.user));
+      }
+      saveEmail(email);
+      window.UI.toast("Signed in with PIN!", "success");
+      await window.electronAPI.navigate("dashboard.html");
+    } catch (err) {
+      $err.text(err?.message || "Invalid email or PIN.").removeClass("hidden");
+    } finally {
+      $btn.prop("disabled", false).text("Sign In with PIN");
+    }
+  });
+
   function showTwoFactorStep(tempToken) {
     $form.addClass("hidden");
     if ($("#login-2fa-form").length === 0) {

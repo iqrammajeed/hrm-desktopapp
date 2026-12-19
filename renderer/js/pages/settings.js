@@ -98,6 +98,9 @@ $(async function () {
 
   let lastPasswordUpdatedText = "Not recorded";
   let realTwoFactorEnabled = false;
+  let realPinEnabled = false;
+  let realPinLength = 6;
+  let pendingPinLength = 6;
   let pending2faSecret = "";
   let pending2faUrl = "";
 
@@ -113,8 +116,12 @@ $(async function () {
       const res = await window.Api.get("/Account-Dashboard", null, { suppressErrorToast: true });
       const ts = res?.employeeData?.lastPasswordUpdatedAt;
       realTwoFactorEnabled = !!res?.employeeData?.twoFactorEnabled;
+      realPinEnabled = !!res?.employeeData?.pinEnabled;
+      realPinLength = res?.employeeData?.pinLength === 8 ? 8 : 6;
       lastPasswordUpdatedText = formatPwdDate(ts);
       $("#st-last-pwd-updated").text(`Last password updated: ${lastPasswordUpdatedText}`);
+      $("#st-pin-status").text(realPinEnabled ? `Enabled (${realPinLength}-digit)` : "Disabled");
+      $("#st-pin-btn").text(realPinEnabled ? "Manage PIN" : "Set up PIN");
       $("#st-2fa-label").text(realTwoFactorEnabled ? "Enabled" : "Disabled");
       $("#st-2fa-track")
         .toggleClass("bg-emerald-500", realTwoFactorEnabled)
@@ -212,6 +219,21 @@ $(async function () {
 
         <!-- Authenticator App 2FA Setup / Disable Panel -->
         <div id="st-2fa-panel" class="glass-card hidden rounded-[24px] p-6"></div>
+
+        <!-- Passwordless PIN Login Card -->
+        <div class="glass-card rounded-[24px] p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Passwordless PIN Login</h3>
+              <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Sign in quickly using your email and a 6-digit or 8-digit numeric PIN.</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span id="st-pin-status" class="rounded-full px-2.5 py-0.5 text-[11px] font-bold ${realPinEnabled ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}">${realPinEnabled ? `Enabled (${realPinLength}-digit)` : "Disabled"}</span>
+              <button id="st-pin-btn" type="button" class="btn-primary text-xs">${realPinEnabled ? "Manage PIN" : "Set up PIN"}</button>
+            </div>
+          </div>
+          <div id="st-pin-panel" class="mt-4 hidden border-t border-slate-200/60 pt-4 dark:border-slate-800"></div>
+        </div>
 
         <!-- Privacy Policy Card -->
         <div class="glass-card rounded-[24px] p-5">
@@ -624,6 +646,79 @@ $(async function () {
       // Error toast already shown
     }
   });
+  // --- Passwordless PIN Setup / Disable ---
+  $(document).on("click", "#st-pin-btn", function () {
+    const $panel = $("#st-pin-panel");
+    pendingPinLength = realPinLength || 6;
+    $panel.removeClass("hidden").html(`
+      <form id="st-pin-setup-form" class="space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">PIN length:</span>
+          <button type="button" data-pinlen="6" class="st-pinlen-btn rounded-full px-3 py-1 text-xs font-bold transition ${pendingPinLength === 6 ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}">6 digits</button>
+          <button type="button" data-pinlen="8" class="st-pinlen-btn rounded-full px-3 py-1 text-xs font-bold transition ${pendingPinLength === 8 ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}">8 digits</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <input id="st-pin-input" type="password" inputmode="numeric" maxlength="${pendingPinLength}" required placeholder="${pendingPinLength}-digit PIN" class="input-field tabular-nums w-44 text-center font-bold tracking-widest" />
+          <input id="st-pin-confirm" type="password" inputmode="numeric" maxlength="${pendingPinLength}" required placeholder="Confirm PIN" class="input-field tabular-nums w-44 text-center font-bold tracking-widest" />
+          <button type="submit" class="btn-primary text-xs">Save PIN</button>
+          <button type="button" id="st-pin-cancel" class="btn-secondary text-xs">Cancel</button>
+        </div>
+      </form>
+      ${realPinEnabled ? `
+        <form id="st-pin-disable-form" class="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-200/60 pt-4 dark:border-slate-800">
+          <input id="st-pin-disable-pwd" type="password" required placeholder="Current password to disable PIN" class="input-field max-w-xs" />
+          <button type="submit" class="btn-danger text-xs">Disable PIN</button>
+        </form>
+      ` : ""}
+    `);
+  });
+
+  $(document).on("click", ".st-pinlen-btn", function () {
+    pendingPinLength = Number($(this).data("pinlen"));
+    $(".st-pinlen-btn").removeClass("bg-indigo-600 text-white").addClass("bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300");
+    $(this).addClass("bg-indigo-600 text-white").removeClass("bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300");
+    $("#st-pin-input").attr({ maxlength: pendingPinLength, placeholder: `${pendingPinLength}-digit PIN` }).val("");
+    $("#st-pin-confirm").attr({ maxlength: pendingPinLength, placeholder: "Confirm PIN" }).val("");
+  });
+
+  $(document).on("click", "#st-pin-cancel", () => $("#st-pin-panel").addClass("hidden").empty());
+
+  $(document).on("submit", "#st-pin-setup-form", async function (e) {
+    e.preventDefault();
+    const pin = $("#st-pin-input").val().trim();
+    const confirm = $("#st-pin-confirm").val().trim();
+    if (!new RegExp(`^\\d{${pendingPinLength}}$`).test(pin)) {
+      window.UI.toast(`PIN must be exactly ${pendingPinLength} numeric digits.`, "warning");
+      return;
+    }
+    if (pin !== confirm) {
+      window.UI.toast("PINs do not match.", "warning");
+      return;
+    }
+    try {
+      const res = await window.Api.post("/Account-PIN-Setup", { pin, pinLength: pendingPinLength }, { showLoader: true, loaderText: "Saving PIN..." });
+      realPinEnabled = true;
+      realPinLength = pendingPinLength;
+      window.UI.toast(res?.message || "PIN enabled!", "success");
+      openSection("security");
+    } catch {
+      // Api shows error toast
+    }
+  });
+
+  $(document).on("submit", "#st-pin-disable-form", async function (e) {
+    e.preventDefault();
+    const password = $("#st-pin-disable-pwd").val();
+    try {
+      const res = await window.Api.post("/Account-PIN-Disable", { password }, { showLoader: true, loaderText: "Disabling PIN..." });
+      realPinEnabled = false;
+      window.UI.toast(res?.message || "PIN disabled.", "info");
+      openSection("security");
+    } catch {
+      // Api shows error toast
+    }
+  });
+
   $(document).on("click", ".st-remask-btn", function () { prefs.remaskSec = $(this).data("remask"); savePrefs(); openSection("security"); });
   $(document).on("click", ".st-logout-btn", function () { prefs.autoLogoutMin = $(this).data("logout"); savePrefs(); openSection("security"); });
   $(document).on("click", ".btn-revoke-session", function () { $(this).closest("div").fadeOut(200); window.UI.toast("Session signed out", "info"); });
