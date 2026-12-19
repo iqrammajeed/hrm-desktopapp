@@ -5,14 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Leaves — Modern HRM</title>
   <link rel="stylesheet" href="../css/output.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <div id="app-root">
-    <div class="mx-auto max-w-6xl space-y-6">
-      <!-- Page Header -->
-      <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="mx-auto max-w-[1440px] space-y-6">
+
+      <!-- Header -->
+      <header class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-6 py-4 shadow-sm">
         <div>
-          <h2 class="text-xl font-semibold tracking-tight text-ink">Leave management</h2>
+          <h2 class="text-xl font-bold tracking-tight text-ink">Leaves Dashboard</h2>
           <p id="line-manager-label" class="mt-0.5 text-sm text-ink-muted">Approver: —</p>
         </div>
         <button id="btn-apply-leave" type="button" class="btn-primary">
@@ -21,68 +23,98 @@
           </svg>
           <span>Apply for leave</span>
         </button>
-      </div>
+      </header>
 
-      <!-- Unified Balance Strip -->
-      <section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div class="grid grid-cols-2 divide-y divide-slate-200 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-          <div class="p-5">
-            <div class="flex items-center gap-2 text-xs font-medium text-ink-muted">
-              <span class="h-2 w-2 rounded-full bg-brand-600"></span>
-              <span>Earned (Casual)</span>
-            </div>
-            <div class="mt-2.5 flex items-baseline gap-1.5">
-              <span id="bal-casual" class="tabular-nums text-3xl font-semibold tracking-tight text-ink">0</span>
-              <span class="text-xs text-ink-subtle">days</span>
-            </div>
+      <!-- KPI Row (4 balance cards + 2 summary cards) -->
+      <section class="grid grid-cols-2 gap-4 lg:grid-cols-6">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-ink-muted">Earned (Casual)</span>
+            <span class="h-2.5 w-2.5 rounded-full bg-indigo-600"></span>
           </div>
+          <p id="bal-casual" class="tabular-nums mt-3 text-2xl font-bold text-ink">0</p>
+          <p class="mt-1 text-[11px] text-ink-subtle">Days available</p>
+        </div>
 
-          <div class="p-5 sm:border-l sm:border-slate-200 lg:border-l-0">
-            <div class="flex items-center gap-2 text-xs font-medium text-ink-muted">
-              <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
-              <span>Sick leave</span>
-            </div>
-            <div class="mt-2.5 flex items-baseline gap-1.5">
-              <span id="bal-sick" class="tabular-nums text-3xl font-semibold tracking-tight text-ink">0</span>
-              <span class="text-xs text-ink-subtle">days</span>
-            </div>
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-ink-muted">Sick Leave</span>
+            <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
           </div>
+          <p id="bal-sick" class="tabular-nums mt-3 text-2xl font-bold text-ink">0</p>
+          <p class="mt-1 text-[11px] text-ink-subtle">Days available</p>
+        </div>
 
-          <div class="p-5">
-            <div class="flex items-center gap-2 text-xs font-medium text-ink-muted">
-              <span class="h-2 w-2 rounded-full bg-accent-500"></span>
-              <span>Comp off</span>
-            </div>
-            <div class="mt-2.5 flex items-baseline gap-1.5">
-              <span id="bal-compoff" class="tabular-nums text-3xl font-semibold tracking-tight text-ink">0</span>
-              <span class="text-xs text-ink-subtle">days</span>
-            </div>
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-ink-muted">Comp Off</span>
+            <span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
           </div>
+          <p id="bal-compoff" class="tabular-nums mt-3 text-2xl font-bold text-ink">0</p>
+          <p class="mt-1 text-[11px] text-ink-subtle">Days available</p>
+        </div>
 
-          <div class="p-5 sm:border-l sm:border-slate-200 lg:border-l-0">
-            <div class="flex items-center gap-2 text-xs font-medium text-ink-muted">
-              <span class="h-2 w-2 rounded-full bg-rose-500"></span>
-              <span>Unpaid (LOP)</span>
-            </div>
-            <div class="mt-2.5 flex items-baseline gap-1.5">
-              <span id="bal-unpaid" class="tabular-nums text-3xl font-semibold tracking-tight text-ink">0</span>
-              <span class="text-xs text-ink-subtle">days</span>
-            </div>
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-ink-muted">Unpaid (LOP)</span>
+            <span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+          </div>
+          <p id="bal-unpaid" class="tabular-nums mt-3 text-2xl font-bold text-ink">0</p>
+          <p class="mt-1 text-[11px] text-ink-subtle">Days used</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-ink-muted">Approved</span>
+            <span class="h-2.5 w-2.5 rounded-full bg-emerald-600"></span>
+          </div>
+          <p id="stat-approved" class="tabular-nums mt-3 text-2xl font-bold text-emerald-700">0</p>
+          <p class="mt-1 text-[11px] text-ink-subtle">On this page</p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-ink-muted">Pending</span>
+            <span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+          </div>
+          <p id="stat-pending" class="tabular-nums mt-3 text-2xl font-bold text-amber-600">0</p>
+          <p class="mt-1 text-[11px] text-ink-subtle">Awaiting approval</p>
+        </div>
+      </section>
+
+      <!-- Charts Row -->
+      <section class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:col-span-5">
+          <h3 class="text-base font-bold text-ink">Leave Balance Breakdown</h3>
+          <p class="text-xs text-ink-muted">Distribution across leave categories</p>
+          <div class="relative mx-auto mt-4 h-56 w-full">
+            <canvas id="chart-leave-balance"></canvas>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm lg:col-span-7">
+          <h3 class="text-base font-bold text-ink">Requests by Status</h3>
+          <p class="text-xs text-ink-muted">Approved, pending, and rejected requests in view</p>
+          <div class="relative mt-4 h-56 w-full">
+            <canvas id="chart-leave-status"></canvas>
           </div>
         </div>
       </section>
 
       <!-- Leave History Ledger -->
-      <section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
-          <h3 class="text-sm font-semibold text-ink">Leave history</h3>
-          <span id="leaves-total-badge" class="tabular-nums text-xs font-medium text-ink-muted">0 records</span>
+      <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <div>
+            <h3 class="text-base font-bold text-ink">Leave History</h3>
+            <p class="text-xs text-ink-muted">Your recent leave requests and approval status</p>
+          </div>
+          <span id="leaves-total-badge" class="tabular-nums rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">0 records</span>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
-            <thead>
-              <tr class="border-b border-slate-100 bg-slate-50/70 text-xs font-medium text-ink-muted">
+            <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-ink-muted">
+              <tr>
                 <th class="px-6 py-3">Leave type</th>
                 <th class="px-4 py-3">Duration</th>
                 <th class="px-4 py-3">Dates</th>
@@ -113,10 +145,10 @@
 
   <!-- Apply Leave Modal -->
   <div id="leave-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-brand-900/40 p-4 backdrop-blur-[2px]">
-    <div class="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true">
       <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
         <div>
-          <h3 class="text-base font-semibold text-ink">Apply for leave</h3>
+          <h3 class="text-base font-bold text-ink">Apply for leave</h3>
           <p class="mt-0.5 text-xs text-ink-muted">Your request will be sent to your line manager for approval.</p>
         </div>
         <button type="button" id="leave-modal-close" class="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-ink-subtle transition-colors hover:bg-slate-100 hover:text-ink">&times;</button>

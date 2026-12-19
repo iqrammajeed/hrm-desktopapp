@@ -3,6 +3,8 @@ $(async function () {
 
   let currentPage = 1;
   const limit = 8;
+  let balanceChart = null;
+  let statusChart = null;
 
   function statusBadge(status) {
     const s = (status || "Pending").toLowerCase();
@@ -23,11 +25,90 @@ $(async function () {
       `;
     }
     return `
-      <span class="inline-flex items-center gap-1.5 rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-medium text-accent-700">
-        <span class="h-1.5 w-1.5 rounded-full bg-accent-500"></span>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+        <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
         Pending
       </span>
     `;
+  }
+
+  function renderCharts(payload, leaves) {
+    if (typeof Chart === "undefined") return;
+
+    if (balanceChart) {
+      balanceChart.destroy();
+      balanceChart = null;
+    }
+    if (statusChart) {
+      statusChart.destroy();
+      statusChart = null;
+    }
+
+    const casual = payload.casualLeave ?? 0;
+    const sick = payload.sickLeave ?? 0;
+    const compoff = payload.compoff ?? 0;
+    const unpaid = payload.unpaid ?? 0;
+
+    balanceChart = new Chart(document.getElementById("chart-leave-balance").getContext("2d"), {
+      type: "doughnut",
+      data: {
+        labels: ["Earned (Casual)", "Sick", "Comp Off", "Unpaid (LOP)"],
+        datasets: [{
+          data: [casual, sick, compoff, unpaid],
+          backgroundColor: ["#4F46E5", "#10B981", "#F59E0B", "#F43F5E"],
+          borderWidth: 2,
+          borderColor: "#FFFFFF"
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "65%",
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { boxWidth: 10, padding: 12, font: { size: 11 } }
+          }
+        }
+      }
+    });
+
+    const approvedCount = leaves.filter((l) => (l.status || "").toLowerCase() === "approved").length;
+    const pendingCount = leaves.filter((l) => !["approved", "rejected", "declined"].includes((l.status || "").toLowerCase())).length;
+    const rejectedCount = leaves.filter((l) => ["rejected", "declined"].includes((l.status || "").toLowerCase())).length;
+
+    $("#stat-approved").text(approvedCount);
+    $("#stat-pending").text(pendingCount);
+
+    statusChart = new Chart(document.getElementById("chart-leave-status").getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: ["Approved", "Pending", "Rejected"],
+        datasets: [{
+          label: "Requests",
+          data: [approvedCount, pendingCount, rejectedCount],
+          backgroundColor: ["#10B981", "#F59E0B", "#F43F5E"],
+          borderRadius: 8,
+          maxBarThickness: 48
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0, font: { size: 11 } },
+            grid: { color: "#F1F5F9" }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 11 } }
+          }
+        }
+      }
+    });
   }
 
   async function loadLeaves(page = 1) {
@@ -53,16 +134,19 @@ $(async function () {
       $("#btn-prev-page").prop("disabled", pagination.currentPage <= 1);
       $("#btn-next-page").prop("disabled", pagination.currentPage >= pagination.totalPages);
 
+      renderCharts(payload, leaves);
+
       const $tbody = $("#leaves-tbody").empty();
       if (leaves.length === 0) {
         $tbody.append('<tr><td colspan="6" class="px-6 py-10 text-center text-sm text-ink-subtle">No leave requests yet. Click "Apply for leave" to submit one.</td></tr>');
         return;
       }
 
-      leaves.forEach((l) => {
+      leaves.forEach((l, i) => {
+        const zebra = i % 2 === 1 ? "bg-slate-50/40" : "bg-white";
         const dateRange = l.from === l.to ? (l.from || "—") : `${l.from || "—"} to ${l.to || "—"}`;
         const $row = $(`
-          <tr class="transition-colors hover:bg-slate-50/70">
+          <tr class="${zebra} transition-colors hover:bg-indigo-50/30">
             <td class="px-6 py-3.5 text-sm font-medium text-ink"></td>
             <td class="px-4 py-3.5 text-xs text-ink-muted"></td>
             <td class="tabular-nums px-4 py-3.5 text-xs text-ink-muted whitespace-nowrap"></td>
