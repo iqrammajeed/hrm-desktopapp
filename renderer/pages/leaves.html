@@ -8,53 +8,84 @@
 </head>
 <body>
   <div id="app-root">
-    <div class="space-y-6">
-      <!-- Header Actions -->
+    <div class="mx-auto max-w-6xl space-y-6">
+      <!-- Page Header -->
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Leave Balances &amp; History</h2>
-          <p id="line-manager-label" class="text-xs text-slate-500">Line Manager: —</p>
+          <h2 class="text-xl font-semibold tracking-tight text-ink">Leave management</h2>
+          <p id="line-manager-label" class="mt-0.5 text-sm text-ink-muted">Approver: —</p>
         </div>
         <button id="btn-apply-leave" type="button" class="btn-primary">
-          + Apply for Leave
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Apply for leave</span>
         </button>
       </div>
 
-      <!-- Balance Cards -->
-      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Earned (Casual)</p>
-          <p id="bal-casual" class="mt-2 text-2xl font-bold text-brand-600">0</p>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sick Leave</p>
-          <p id="bal-sick" class="mt-2 text-2xl font-bold text-emerald-600">0</p>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Comp Off</p>
-          <p id="bal-compoff" class="mt-2 text-2xl font-bold text-indigo-600">0</p>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Unpaid (LOP)</p>
-          <p id="bal-unpaid" class="mt-2 text-2xl font-bold text-rose-600">0</p>
-        </div>
-      </div>
+      <!-- Unified Balance Strip -->
+      <section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div class="grid grid-cols-2 divide-y divide-slate-200 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+          <div class="p-5">
+            <div class="flex items-center gap-2 text-xs font-medium text-ink-muted">
+              <span class="h-2 w-2 rounded-full bg-brand-600"></span>
+              <span>Earned (Casual)</span>
+            </div>
+            <div class="mt-2.5 flex items-baseline gap-1.5">
+              <span id="bal-casual" class="tabular-nums text-3xl font-semibold tracking-tight text-ink">0</span>
+              <span class="text-xs text-ink-subtle">days</span>
+            </div>
+          </div>
 
-      <!-- Leave History Table -->
-      <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h3 class="text-base font-bold text-slate-900">Leave History</h3>
-          <span id="leaves-total-badge" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">0 records</span>
+          <div class="p-5 sm:border-l sm:border-slate-200 lg:border-l-0">
+            <div class="flex items-center gap-2 text-xs font-medium text-ink-muted">
+              <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+              <span>Sick leave</span>
+            </div>
+            <div class="mt-2.5 flex items-baseline gap-1.5">
+              <span id="bal-sick" class="tabular-nums text-3xl font-semibold tracking-tight text-ink">0</span>
+              <span class="text-xs text-ink-subtle">days</span>
+            </div>
+          </div>
+
+          <div class="p-5">
+            <div class="flex items-center gap-2 text-xs font-medium text-ink-muted">
+              <span class="h-2 w-2 rounded-full bg-accent-500"></span>
+              <span>Comp off</span>
+            </div>
+            <div class="mt-2.5 flex items-baseline gap-1.5">
+              <span id="bal-compoff" class="tabular-nums text-3xl font-semibold tracking-tight text-ink">0</span>
+              <span class="text-xs text-ink-subtle">days</span>
+            </div>
+          </div>
+
+          <div class="p-5 sm:border-l sm:border-slate-200 lg:border-l-0">
+            <div class="flex items-center gap-2 text-xs font-medium text-ink-muted">
+              <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+              <span>Unpaid (LOP)</span>
+            </div>
+            <div class="mt-2.5 flex items-baseline gap-1.5">
+              <span id="bal-unpaid" class="tabular-nums text-3xl font-semibold tracking-tight text-ink">0</span>
+              <span class="text-xs text-ink-subtle">days</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Leave History Ledger -->
+      <section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
+          <h3 class="text-sm font-semibold text-ink">Leave history</h3>
+          <span id="leaves-total-badge" class="tabular-nums text-xs font-medium text-ink-muted">0 records</span>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead>
-              <tr class="border-b border-slate-100 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                <th class="px-6 py-3">Type</th>
-                <th class="px-4 py-3">Shift</th>
-                <th class="px-4 py-3">From</th>
-                <th class="px-4 py-3">To</th>
+              <tr class="border-b border-slate-100 bg-slate-50/70 text-xs font-medium text-ink-muted">
+                <th class="px-6 py-3">Leave type</th>
+                <th class="px-4 py-3">Duration</th>
+                <th class="px-4 py-3">Dates</th>
                 <th class="px-4 py-3">Days</th>
                 <th class="px-4 py-3">Reason</th>
                 <th class="px-6 py-3 text-right">Status</th>
@@ -62,7 +93,7 @@
             </thead>
             <tbody id="leaves-tbody" class="divide-y divide-slate-100">
               <tr>
-                <td colspan="7" class="px-6 py-8 text-center text-sm text-slate-400">Loading leave history...</td>
+                <td colspan="6" class="px-6 py-10 text-center text-sm text-ink-subtle">Loading leave history...</td>
               </tr>
             </tbody>
           </table>
@@ -70,27 +101,30 @@
 
         <!-- Pagination -->
         <div class="flex items-center justify-between border-t border-slate-100 px-6 py-3">
-          <p id="pagination-info" class="text-xs text-slate-500">Page 1 of 1</p>
-          <div class="flex gap-2">
+          <p id="pagination-info" class="tabular-nums text-xs text-ink-muted">Page 1 of 1</p>
+          <div class="flex items-center gap-2">
             <button id="btn-prev-page" type="button" class="btn-secondary px-3 py-1.5 text-xs" disabled>Previous</button>
             <button id="btn-next-page" type="button" class="btn-secondary px-3 py-1.5 text-xs" disabled>Next</button>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   </div>
 
   <!-- Apply Leave Modal -->
-  <div id="leave-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4">
-    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">Apply for Leave</h3>
-        <button type="button" id="leave-modal-close" class="text-lg text-slate-400 hover:text-slate-600">&times;</button>
+  <div id="leave-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-brand-900/40 p-4 backdrop-blur-[2px]">
+    <div class="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true">
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div>
+          <h3 class="text-base font-semibold text-ink">Apply for leave</h3>
+          <p class="mt-0.5 text-xs text-ink-muted">Your request will be sent to your line manager for approval.</p>
+        </div>
+        <button type="button" id="leave-modal-close" class="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-ink-subtle transition-colors hover:bg-slate-100 hover:text-ink">&times;</button>
       </div>
-      <form id="leave-form" class="mt-4 space-y-4">
+      <form id="leave-form" class="space-y-4 p-6">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label for="leave-type" class="mb-1 block text-xs font-semibold text-slate-700">Leave Type</label>
+            <label for="leave-type" class="mb-1.5 block text-xs font-medium text-ink">Leave type</label>
             <select id="leave-type" required class="input-field">
               <option value="Earned">Earned</option>
               <option value="Sick">Sick</option>
@@ -98,7 +132,7 @@
             </select>
           </div>
           <div>
-            <label for="leave-shift" class="mb-1 block text-xs font-semibold text-slate-700">Shift</label>
+            <label for="leave-shift" class="mb-1.5 block text-xs font-medium text-ink">Shift</label>
             <select id="leave-shift" required class="input-field">
               <option value="Full Day">Full Day</option>
               <option value="First Half">First Half</option>
@@ -108,21 +142,21 @@
         </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label for="leave-from" class="mb-1 block text-xs font-semibold text-slate-700">From Date</label>
+            <label for="leave-from" class="mb-1.5 block text-xs font-medium text-ink">From date</label>
             <input id="leave-from" type="date" required class="input-field" />
           </div>
           <div>
-            <label for="leave-to" class="mb-1 block text-xs font-semibold text-slate-700">To Date</label>
+            <label for="leave-to" class="mb-1.5 block text-xs font-medium text-ink">To date</label>
             <input id="leave-to" type="date" required class="input-field" />
           </div>
         </div>
         <div>
-          <label for="leave-reason" class="mb-1 block text-xs font-semibold text-slate-700">Reason</label>
-          <textarea id="leave-reason" rows="3" required class="input-field" placeholder="Enter reason for leave..."></textarea>
+          <label for="leave-reason" class="mb-1.5 block text-xs font-medium text-ink">Reason</label>
+          <textarea id="leave-reason" rows="3" required class="input-field" placeholder="Briefly explain your leave request"></textarea>
         </div>
-        <div class="flex justify-end gap-3 pt-2">
+        <div class="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
           <button type="button" id="leave-cancel" class="btn-secondary">Cancel</button>
-          <button type="submit" id="leave-submit" class="btn-primary">Submit Request</button>
+          <button type="submit" id="leave-submit" class="btn-primary">Submit request</button>
         </div>
       </form>
     </div>

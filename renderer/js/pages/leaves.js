@@ -7,12 +7,27 @@ $(async function () {
   function statusBadge(status) {
     const s = (status || "Pending").toLowerCase();
     if (s === "approved") {
-      return '<span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Approved</span>';
+      return `
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+          Approved
+        </span>
+      `;
     }
     if (s === "rejected" || s === "declined") {
-      return '<span class="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">Rejected</span>';
+      return `
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700">
+          <span class="h-1.5 w-1.5 rounded-full bg-rose-600"></span>
+          Rejected
+        </span>
+      `;
     }
-    return '<span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">Pending</span>';
+    return `
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-medium text-accent-700">
+        <span class="h-1.5 w-1.5 rounded-full bg-accent-500"></span>
+        Pending
+      </span>
+    `;
   }
 
   async function loadLeaves(page = 1) {
@@ -28,40 +43,39 @@ $(async function () {
 
       const lm = payload.linemanager;
       const lmName = lm ? [lm.fName, lm.lName].filter(Boolean).join(" ") : "Not assigned";
-      $("#line-manager-label").text(`Line Manager: ${lmName}`);
+      $("#line-manager-label").text(`Approver: ${lmName}`);
 
       const leaves = payload.leaves || [];
       const pagination = payload.pagination || { totalRecords: 0, totalPages: 1, currentPage: 1 };
 
-      $("#leaves-total-badge").text(`${pagination.totalRecords} records`);
+      $("#leaves-total-badge").text(`${pagination.totalRecords} ${pagination.totalRecords === 1 ? "record" : "records"}`);
       $("#pagination-info").text(`Page ${pagination.currentPage} of ${pagination.totalPages}`);
       $("#btn-prev-page").prop("disabled", pagination.currentPage <= 1);
       $("#btn-next-page").prop("disabled", pagination.currentPage >= pagination.totalPages);
 
       const $tbody = $("#leaves-tbody").empty();
       if (leaves.length === 0) {
-        $tbody.append('<tr><td colspan="7" class="px-6 py-8 text-center text-sm text-slate-400">No leave requests found.</td></tr>');
+        $tbody.append('<tr><td colspan="6" class="px-6 py-10 text-center text-sm text-ink-subtle">No leave requests yet. Click "Apply for leave" to submit one.</td></tr>');
         return;
       }
 
       leaves.forEach((l) => {
+        const dateRange = l.from === l.to ? (l.from || "—") : `${l.from || "—"} to ${l.to || "—"}`;
         const $row = $(`
-          <tr class="hover:bg-slate-50/70">
-            <td class="px-6 py-3.5 text-xs font-semibold text-slate-800"></td>
-            <td class="px-4 py-3.5 text-xs text-slate-600"></td>
-            <td class="px-4 py-3.5 text-xs text-slate-600"></td>
-            <td class="px-4 py-3.5 text-xs text-slate-600"></td>
-            <td class="px-4 py-3.5 text-xs font-medium text-slate-800"></td>
-            <td class="px-4 py-3.5 text-xs text-slate-600 max-w-xs truncate"></td>
-            <td class="px-6 py-3.5 text-right">${statusBadge(l.status)}</td>
+          <tr class="transition-colors hover:bg-slate-50/70">
+            <td class="px-6 py-3.5 text-sm font-medium text-ink"></td>
+            <td class="px-4 py-3.5 text-xs text-ink-muted"></td>
+            <td class="tabular-nums px-4 py-3.5 text-xs text-ink-muted whitespace-nowrap"></td>
+            <td class="tabular-nums px-4 py-3.5 text-xs font-medium text-ink"></td>
+            <td class="max-w-xs truncate px-4 py-3.5 text-xs text-ink-muted"></td>
+            <td class="px-6 py-3.5 text-right whitespace-nowrap">${statusBadge(l.status)}</td>
           </tr>
         `);
         $row.find("td").eq(0).text(l.type || "—");
         $row.find("td").eq(1).text(l.shift || "—");
-        $row.find("td").eq(2).text(l.from || "—");
-        $row.find("td").eq(3).text(l.to || "—");
-        $row.find("td").eq(4).text(l.days ?? "—");
-        $row.find("td").eq(5).text(l.reason || "—").attr("title", l.reason || "");
+        $row.find("td").eq(2).text(dateRange);
+        $row.find("td").eq(3).text(l.days ?? "—");
+        $row.find("td").eq(4).text(l.reason || "—").attr("title", l.reason || "");
         $tbody.append($row);
       });
     } catch (err) {
@@ -77,10 +91,10 @@ $(async function () {
     loadLeaves(currentPage + 1);
   });
 
-  // Modal controls
   function openModal() {
     $("#leave-form")[0].reset();
     $("#leave-modal").removeClass("hidden").addClass("flex");
+    $("#leave-type").focus();
   }
 
   function closeModal() {
@@ -89,6 +103,9 @@ $(async function () {
 
   $("#btn-apply-leave").on("click", openModal);
   $("#leave-modal-close, #leave-cancel").on("click", closeModal);
+  $("#leave-modal").on("click", function (e) {
+    if (e.target === this) closeModal();
+  });
   $(document).on("keydown.leaveModal", (e) => {
     if (e.key === "Escape") closeModal();
   });
@@ -110,11 +127,11 @@ $(async function () {
 
     $("#leave-submit").prop("disabled", true);
     try {
-      await window.Api.post("/Leave-CreateRequest", { form }, { showLoader: true, loaderText: "Submitting..." });
-      window.UI.toast("Leave request submitted!", "success");
+      await window.Api.post("/Leave-CreateRequest", { form }, { showLoader: true, loaderText: "Submitting request..." });
+      window.UI.toast("Leave request submitted", "success");
       closeModal();
       await loadLeaves(1);
-    } catch (err) {
+    } catch {
       // Error toast already shown by Api
     } finally {
       $("#leave-submit").prop("disabled", false);
