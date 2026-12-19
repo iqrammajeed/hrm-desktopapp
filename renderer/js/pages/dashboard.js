@@ -1014,9 +1014,20 @@ $(async function () {
     const enrichedBio = bioBreaks.map(computeDur);
     const totalMealSec = enrichedMeal.reduce((acc, b) => acc + b.durSec, 0);
     const totalBioSec = enrichedBio.reduce((acc, b) => acc + b.durSec, 0);
-    const maxDurSec = Math.max(60, ...enrichedMeal.map((b) => b.durSec), ...enrichedBio.map((b) => b.durSec));
 
-    return { src, meal: enrichedMeal, bio: enrichedBio, totalMealSec, totalBioSec, maxDurSec };
+    // Limits: Meal Break 1 & 2 = 30 min each, Bio Breaks total = 20 min
+    const MEAL_BREAK_LIMIT_SEC = 30 * 60;
+    const BIO_TOTAL_LIMIT_SEC = 20 * 60;
+
+    return {
+      src,
+      meal: enrichedMeal,
+      bio: enrichedBio,
+      totalMealSec,
+      totalBioSec,
+      mealLimitSec: MEAL_BREAK_LIMIT_SEC,
+      bioTotalLimitSec: BIO_TOTAL_LIMIT_SEC
+    };
   }
 
   function renderLogsSummaryHero(snap) {
@@ -1025,6 +1036,21 @@ $(async function () {
     const miniCirc = 2 * Math.PI * 30;
     const pct = Math.min(1, workSec / SHIFT_TARGET_SECONDS);
     const offset = miniCirc * (1 - pct);
+
+    const anyMealOver = snap.meal.some((b) => b.durSec > snap.mealLimitSec);
+    const mealChipCls = anyMealOver
+      ? "bg-rose-500/12 text-rose-700 ring-rose-500/25 dark:bg-rose-400/15 dark:text-rose-300"
+      : "bg-amber-500/12 text-amber-700 ring-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300";
+    const mealDotCls = anyMealOver ? "bg-rose-500" : "bg-amber-500";
+
+    const bioOver = snap.totalBioSec > snap.bioTotalLimitSec;
+    const bioWarn = !bioOver && snap.totalBioSec >= snap.bioTotalLimitSec * 0.8;
+    const bioChipCls = bioOver
+      ? "bg-rose-500/12 text-rose-700 ring-rose-500/25 dark:bg-rose-400/15 dark:text-rose-300"
+      : bioWarn
+      ? "bg-amber-500/12 text-amber-700 ring-amber-500/25 dark:bg-amber-400/15 dark:text-amber-300"
+      : "bg-teal-500/12 text-teal-700 ring-teal-500/20 dark:bg-teal-400/15 dark:text-teal-300";
+    const bioDotCls = bioOver ? "bg-rose-500" : bioWarn ? "bg-amber-500" : "bg-teal-500";
 
     $("#logs-status-text").text(isActive ? "Shift Active" : "Completed");
     $("#logs-status-pill").attr(
@@ -1088,13 +1114,13 @@ $(async function () {
 
         <!-- Break Summary Chips -->
         <div class="mt-3 flex flex-wrap items-center gap-2">
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/12 px-2.5 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300">
-            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-            Meal: <strong class="tabular-nums">${formatDuration(snap.totalMealSec)}</strong>
+          <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${mealChipCls}">
+            <span class="h-1.5 w-1.5 rounded-full ${mealDotCls}"></span>
+            Meal: <strong class="tabular-nums">${formatDuration(snap.totalMealSec)}</strong> <span class="opacity-70">/ 60m</span>
           </span>
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-teal-500/12 px-2.5 py-1 text-[11px] font-semibold text-teal-700 ring-1 ring-inset ring-teal-500/20 dark:bg-teal-400/15 dark:text-teal-300">
-            <span class="h-1.5 w-1.5 rounded-full bg-teal-500"></span>
-            Bio: <strong class="tabular-nums">${formatDuration(snap.totalBioSec)}</strong>
+          <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${bioChipCls}">
+            <span class="h-1.5 w-1.5 rounded-full ${bioDotCls}"></span>
+            Bio: <strong class="tabular-nums">${formatDuration(snap.totalBioSec)}</strong> <span class="opacity-70">/ 20m</span>
           </span>
           <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-500/20 dark:bg-indigo-400/15 dark:text-indigo-300">
             ${totalBreaksCount} ${totalBreaksCount === 1 ? "break" : "breaks"} logged
@@ -1105,16 +1131,29 @@ $(async function () {
     `);
   }
 
-  function buildBreakCardHtml(b, kind, maxDurSec, delayMs) {
+  function buildBreakCardHtml(b, kind, limitSec, delayMs) {
     const isMeal = kind === "meal";
-    const cardCls = isMeal
+    const ratio = b.durSec / limitSec;
+    const isOver = isMeal && b.durSec > limitSec;
+    const isWarn = isMeal && !isOver && ratio >= 0.8;
+
+    let cardCls = isMeal
       ? "meal-break-card border-amber-200/70 bg-amber-50/40 dark:border-amber-500/20 dark:bg-amber-500/[0.06]"
       : "bio-break-card border-teal-200/70 bg-teal-50/40 dark:border-teal-500/20 dark:bg-teal-500/[0.06]";
-    const barBg = isMeal ? "bg-amber-500" : "bg-teal-500";
-    const badgeCls = isMeal
+    let barBg = isMeal ? "bg-amber-500" : "bg-teal-500";
+    let badgeCls = isMeal
       ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
       : "bg-teal-500/15 text-teal-700 dark:text-teal-300";
-    const barPct = Math.max(6, Math.min(100, Math.round((b.durSec / maxDurSec) * 100)));
+
+    if (isOver) {
+      cardCls = "meal-break-card border-rose-300/80 bg-rose-50/60 dark:border-rose-500/35 dark:bg-rose-500/[0.08]";
+      barBg = "bg-rose-500";
+      badgeCls = "bg-rose-500/15 text-rose-700 ring-1 ring-inset ring-rose-500/25 dark:text-rose-300";
+    } else if (isWarn) {
+      barBg = "bg-orange-500";
+    }
+
+    const barPct = b.durSec > 0 ? Math.max(3, Math.min(100, Math.round(ratio * 100))) : 0;
 
     const rightBadge = b.ongoing
       ? `<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
@@ -1126,11 +1165,20 @@ $(async function () {
          </span>`
       : `<span class="tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeCls}">${formatDuration(b.durSec)}</span>`;
 
+    const limitMeta = isMeal
+      ? isOver
+        ? `<span class="font-semibold text-rose-600 dark:text-rose-400">Over limit (+${formatDuration(b.durSec - limitSec)})</span><span class="tabular-nums text-slate-400">${formatDuration(b.durSec)} / 30m</span>`
+        : `<span class="text-slate-500 dark:text-slate-400">${Math.round(ratio * 100)}% of 30m limit</span><span class="tabular-nums text-slate-400">${formatDuration(Math.max(0, limitSec - b.durSec))} left</span>`
+      : `<span class="text-slate-500 dark:text-slate-400">${Math.round(ratio * 100)}% of 20m total budget</span><span class="tabular-nums text-slate-400">Max 20m total</span>`;
+
     return `
       <div class="modal-stagger-item rounded-2xl border p-3.5 transition-all duration-200 ${cardCls}" style="animation-delay:${delayMs}ms;">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <p class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(b.label)}</p>
+            <div class="flex items-center gap-2">
+              <p class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(b.label)}</p>
+              ${isMeal ? '<span class="rounded-full bg-slate-200/70 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-400">30m max</span>' : ""}
+            </div>
             <p class="tabular-nums mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
               <span>${escapeHtml(formatLogTime(b.start))}</span>
               <span class="break-arrow-anim text-slate-400">&rarr;</span>
@@ -1139,8 +1187,11 @@ $(async function () {
           </div>
           ${rightBadge}
         </div>
-        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
+        <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/75 dark:bg-slate-800">
           <div class="h-full rounded-full ${barBg} transition-all duration-700 ease-out" style="width:${barPct}%;"></div>
+        </div>
+        <div class="mt-1.5 flex items-center justify-between text-[10px] font-medium">
+          ${limitMeta}
         </div>
       </div>
     `;
@@ -1222,12 +1273,26 @@ $(async function () {
     const bioCollapsed = collapsedSections.bio;
 
     const mealBody = snap.meal.length
-      ? snap.meal.map((b, i) => buildBreakCardHtml(b, "meal", snap.maxDurSec, i * 50)).join("")
+      ? snap.meal.map((b, i) => buildBreakCardHtml(b, "meal", snap.mealLimitSec, i * 50)).join("")
       : renderEmptyBreaksHtml("No meal breaks taken yet");
 
     const bioBody = snap.bio.length
-      ? snap.bio.map((b, i) => buildBreakCardHtml(b, "bio", snap.maxDurSec, (i + 2) * 50)).join("")
+      ? snap.bio.map((b, i) => buildBreakCardHtml(b, "bio", snap.bioTotalLimitSec, (i + 2) * 50)).join("")
       : renderEmptyBreaksHtml("No bio breaks taken yet");
+
+    const bioTotalRatio = snap.totalBioSec / snap.bioTotalLimitSec;
+    const bioTotalOver = snap.totalBioSec > snap.bioTotalLimitSec;
+    const bioTotalWarn = !bioTotalOver && bioTotalRatio >= 0.8;
+    const bioTotalPct = snap.totalBioSec > 0 ? Math.max(2, Math.min(100, Math.round(bioTotalRatio * 100))) : 0;
+    const bioTotalBarCls = bioTotalOver ? "bg-rose-500" : bioTotalWarn ? "bg-amber-500" : "bg-teal-500";
+    const bioTotalTextCls = bioTotalOver
+      ? "text-rose-600 dark:text-rose-400"
+      : bioTotalWarn
+      ? "text-amber-600 dark:text-amber-400"
+      : "text-teal-700 dark:text-teal-300";
+    const bioTotalStatus = bioTotalOver
+      ? `Over by ${formatDuration(snap.totalBioSec - snap.bioTotalLimitSec)}`
+      : `${formatDuration(Math.max(0, snap.bioTotalLimitSec - snap.totalBioSec))} remaining`;
 
     $content.html(`
       <!-- Meal Breaks Section -->
@@ -1244,6 +1309,7 @@ $(async function () {
             </span>
             <span class="text-xs font-bold text-amber-900 dark:text-amber-200">Meal Breaks</span>
             <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">${snap.meal.length}</span>
+            <span class="text-[10px] font-medium text-amber-700/70 dark:text-amber-300/70">30m max each</span>
           </div>
           <svg class="collapsible-chevron h-4 w-4 text-amber-600 dark:text-amber-300 ${mealCollapsed ? "is-collapsed" : ""}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
         </button>
@@ -1263,11 +1329,24 @@ $(async function () {
             </span>
             <span class="text-xs font-bold text-teal-900 dark:text-teal-200">Bio Breaks</span>
             <span class="rounded-full bg-teal-500/15 px-2 py-0.5 text-[10px] font-bold text-teal-700 dark:text-teal-300">${snap.bio.length}</span>
+            <span class="text-[10px] font-medium text-teal-700/70 dark:text-teal-300/70">20m total max</span>
           </div>
           <svg class="collapsible-chevron h-4 w-4 text-teal-600 dark:text-teal-300 ${bioCollapsed ? "is-collapsed" : ""}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
         </button>
         <div class="collapsible-content ${bioCollapsed ? "is-collapsed" : ""}">
-          <div><div class="mt-2.5 space-y-2.5 pb-1">${bioBody}</div></div>
+          <div>
+            <!-- Total Bio Break Budget Bar -->
+            <div class="mt-2.5 rounded-xl border border-slate-200/70 bg-white/80 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/50">
+              <div class="flex items-center justify-between text-[11px] font-semibold">
+                <span class="text-slate-600 dark:text-slate-300">Total Bio Time: <strong class="tabular-nums ${bioTotalTextCls}">${formatDuration(snap.totalBioSec)}</strong> / 20m</span>
+                <span class="${bioTotalTextCls}">${bioTotalStatus}</span>
+              </div>
+              <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700">
+                <div class="h-full rounded-full ${bioTotalBarCls} transition-all duration-700 ease-out" style="width:${bioTotalPct}%;"></div>
+              </div>
+            </div>
+            <div class="mt-2.5 space-y-2.5 pb-1">${bioBody}</div>
+          </div>
         </div>
       </section>
     `);
