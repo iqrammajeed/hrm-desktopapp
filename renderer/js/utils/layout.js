@@ -359,9 +359,11 @@
         }
       });
 
-      $("#menu-settings").on("click", () => {
+      $("#menu-settings").on("click", async () => {
         closeProfileDropdown();
-        window.UI.toast("Settings page coming soon.", "info");
+        if (window.location.pathname.split("/").pop() !== "settings.html") {
+          await window.electronAPI.navigate("settings.html");
+        }
       });
 
       $("#menu-theme-toggle").on("click", () => {

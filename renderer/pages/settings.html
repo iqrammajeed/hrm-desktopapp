@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — Modern HRM</title>
+  <link rel="stylesheet" href="../css/output.css" />
+  <script>
+    if (localStorage.getItem("voctrum-theme") === "dark") {
+      document.documentElement.classList.add("dark");
+    }
+  </script>
+</head>
+<body>
+  <div id="app-root">
+    <div class="dashboard-canvas mx-auto max-w-[1440px] pb-10">
+      <!-- Ambient mesh background -->
+      <div class="dashboard-mesh" aria-hidden="true">
+        <div class="mesh-orb mesh-orb-1"></div>
+        <div class="mesh-orb mesh-orb-2"></div>
+        <div class="mesh-orb mesh-orb-3"></div>
+      </div>
+
+      <!-- Breadcrumb Header -->
+      <header class="glass-card dash-enter dash-delay-1 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-5 py-3.5">
+        <div class="flex items-center gap-2.5">
+          <button id="btn-settings-mobile-menu" type="button" aria-label="Open settings menu" class="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 lg:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h12"/></svg>
+          </button>
+          <button id="btn-settings-back" type="button" class="hidden items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            &larr; Settings
+          </button>
+          <nav id="settings-breadcrumb" aria-label="Breadcrumb" class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <span class="font-bold text-slate-900 dark:text-white">Settings</span>
+          </nav>
+        </div>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300">
+          App v1.0.3
+        </span>
+      </header>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Sticky Left Settings Menu (Desktop) -->
+        <aside class="hidden lg:col-span-3 lg:block">
+          <div class="glass-card sticky top-4 rounded-[22px] p-3">
+            <p class="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Preferences</p>
+            <div id="settings-left-nav" class="relative flex flex-col gap-1">
+              <div id="settings-nav-pill" class="pointer-events-none absolute left-0 right-0 top-0 h-14 rounded-2xl bg-indigo-500/10 ring-1 ring-inset ring-indigo-500/20 opacity-0 transition-all duration-300 ease-out dark:bg-indigo-500/20"></div>
+              <button type="button" data-section="hub" class="st-nav-btn relative z-10 flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-300">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-white">Overview</span>
+                  <span class="block truncate text-[10px] text-slate-400">All settings hub</span>
+                </span>
+              </button>
+
+              <button type="button" data-section="security" class="st-nav-btn relative z-10 flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-300">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-white">Security &amp; Privacy</span>
+                  <span class="block truncate text-[10px] text-slate-400">Password, 2FA, sessions</span>
+                </span>
+              </button>
+
+              <button type="button" data-section="help" class="st-nav-btn relative z-10 flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-300">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M9.1 9a3 3 0 015.8 1c0 2-3 2-3 4M12 17h.01"/></svg>
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-white">Help &amp; About</span>
+                  <span class="block truncate text-[10px] text-slate-400">Docs, FAQ, legal PDFs</span>
+                </span>
+              </button>
+
+              <button type="button" data-section="breaks" class="st-nav-btn relative z-10 flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-300">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-white">Breaks &amp; Rules</span>
+                  <span class="block truncate text-[10px] text-slate-400">Limits &amp; efficiency math</span>
+                </span>
+              </button>
+
+              <button type="button" data-section="leaves" class="st-nav-btn relative z-10 flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/12 text-rose-600 dark:text-rose-300">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path stroke-linecap="round" d="M8 2v4M16 2v4M3 9.5h18"/></svg>
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-xs font-bold text-slate-900 dark:text-white">Leave Rules</span>
+                  <span class="block truncate text-[10px] text-slate-400">Quotas &amp; policy guide</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Dynamic Content Panel -->
+        <section id="settings-stage" class="lg:col-span-9"></section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Slide-in Settings Menu -->
+  <div id="settings-mobile-backdrop" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-sm lg:hidden">
+    <div id="settings-mobile-drawer" class="h-full w-72 bg-white p-4 shadow-2xl dark:bg-slate-900">
+      <div class="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+        <span class="text-sm font-bold text-slate-900 dark:text-white">Settings Menu</span>
+        <button id="settings-mobile-close" type="button" class="text-lg text-slate-400">&times;</button>
+      </div>
+      <div id="settings-mobile-nav" class="space-y-1.5"></div>
+    </div>
+  </div>
+
+  <!-- In-App PDF Viewer Modal (Privacy Policy & Terms of Service) -->
+  <div id="pdf-viewer-modal" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-950/65 p-3 backdrop-blur-md sm:p-6">
+    <div id="pdf-viewer-panel" class="modal-spring flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-[24px] border border-white/20 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" role="dialog" aria-modal="true">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 bg-slate-50/90 px-5 py-3 dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex items-center gap-2">
+          <button type="button" data-pdf-key="privacy" class="pdf-tab-btn rounded-full bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white transition">Privacy Policy</button>
+          <button type="button" data-pdf-key="terms" class="pdf-tab-btn rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800">Terms of Service</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="pdf-download-link" href="#" download class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">Download</a>
+          <a id="pdf-newtab-link" href="#" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">New Tab</a>
+          <button id="pdf-fullscreen-btn" type="button" class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">Fullscreen</button>
+          <button id="pdf-viewer-close" type="button" aria-label="Close viewer" class="modal-close-btn flex h-8 w-8 items-center justify-center rounded-xl bg-slate-200/80 text-lg text-slate-600 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300">&times;</button>
+        </div>
+      </div>
+      <div class="relative flex-1 bg-slate-100 dark:bg-slate-950">
+        <div id="pdf-loading-skel" class="skeleton absolute inset-0"></div>
+        <iframe id="pdf-iframe" title="Legal Document Preview" class="relative z-10 h-full w-full border-0"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../node_modules/jquery/dist/jquery.min.js"></script>
+  <script src="../js/utils/ui.js"></script>
+  <script src="../js/services/api.js"></script>
+  <script src="../js/services/auth.js"></script>
+  <script src="../js/utils/layout.js"></script>
+  <script src="../js/pages/settings.js"></script>
+</body>
+</html>
