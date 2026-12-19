@@ -13,11 +13,11 @@ $(async function () {
   let currentPage = 1;
   let totalPages = 1;
 
-  function renderSummary(summary = {}) {
-    $("#stat-present").text(summary.presentDays ?? summary.present ?? 0);
-    $("#stat-late").text(summary.lateArrivals ?? summary.late ?? 0);
-    $("#stat-early").text(summary.earlyOuts ?? summary.earlyOut ?? 0);
-    $("#stat-absent").text(summary.absentDays ?? summary.absent ?? 0);
+  function renderSummary(stats = {}) {
+    $("#stat-present").text(stats.present ?? 0);
+    $("#stat-late").text(stats.lateArrival ?? 0);
+    $("#stat-early").text(stats.earlyOut ?? 0);
+    $("#stat-absent").text(stats.absent ?? 0);
   }
 
   function renderRows(records = []) {
@@ -31,22 +31,40 @@ $(async function () {
 
     records.forEach((r) => {
       const dateStr = r.date || r.dateFrame || "—";
-      const checkIn = r.login || r.checkIn || r.punchIn || "—";
-      const checkOut = r.logout || r.checkOut || r.punchOut || (r.isActive ? "Active Shift" : "—");
+      const checkIn = r.login || "—";
+      const checkOut = r.logout || (r.login && !r.logout ? "Active Shift" : "—");
       const b1 = r.breakOneMinutes ?? r.b1 ?? 0;
       const b2 = r.breakTwoMinutes ?? r.b2 ?? 0;
       const bio = r.bioBreakMinutes ?? r.bio ?? 0;
       const syncs = r.syncs ?? r.meetings ?? 0;
       const calls = r.calls ?? 0;
-      const leaveText = r.leave?.type ? `${r.leave.type}` : "—";
+      const leaveText = r.leaveIndicator?.hasLeave
+        ? (r.leaveIndicator.type || "Approved Leave")
+        : r.weekOff
+        ? "Week Off"
+        : "—";
       const hrs = r.workingHours ?? r.hours ?? "0.00 hrs";
-      const eff = r.efficiency != null ? `${r.efficiency}%` : "—";
-      const isLate = !!r.isLate || String(r.status || "").toLowerCase().includes("late");
+      const eff = r.percent != null ? `${r.percent}%` : (r.efficiency != null ? `${r.efficiency}%` : "—");
+      const isLate = r.login && r.onTime === false;
+      const isEarly = !!r.earlySignOut;
       const isOverrun = !!r.isOverrun || bio > 15 || b1 > 30 || b2 > 15;
 
-      const stateBadge = isLate
-        ? '<span class="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">Late Arrival</span>'
-        : '<span class="inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">On Time</span>';
+      let stateBadge = "";
+      if (r.weekOff) {
+        stateBadge = '<span class="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">Week Off</span>';
+      } else if (!r.login) {
+        stateBadge = r.leaveIndicator?.hasLeave
+          ? '<span class="inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">On Leave</span>'
+          : '<span class="inline-block rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-600">Absent</span>';
+      } else if (isLate) {
+        stateBadge = '<span class="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">Late Arrival</span>';
+      } else {
+        stateBadge = '<span class="inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">On Time</span>';
+      }
+
+      const earlyBadge = isEarly
+        ? '<span class="mt-1 inline-block rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700">Early Out</span>'
+        : "";
       const overrunBadge = isOverrun
         ? '<span class="mt-1 inline-block rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-600">Overrun Buffer</span>'
         : "";
@@ -73,7 +91,7 @@ $(async function () {
             <span class="ml-2 text-slate-400">${eff}</span>
           </td>
           <td class="px-6 py-3.5 text-right whitespace-nowrap">
-            <div class="flex flex-col items-end">${stateBadge}${overrunBadge}</div>
+            <div class="flex flex-col items-end">${stateBadge}${earlyBadge}${overrunBadge}</div>
           </td>
         </tr>
       `);
@@ -93,17 +111,15 @@ $(async function () {
         { year, month, date, page: currentPage },
         { showLoader: true }
       );
-      const data = res?.data || res?.payload || res || {};
-      const records = data.records || data.arrivals || data.sessions || (Array.isArray(data) ? data : []);
-      const pagination = data.pagination || res?.pagination || {};
-      totalPages = pagination.totalPages || 1;
-      currentPage = pagination.currentPage || currentPage;
+      const records = res?.sessions || [];
+      totalPages = res?.totalPages || 1;
+      currentPage = res?.page || currentPage;
 
       $("#da-pagination-info").text(`Page ${currentPage} of ${totalPages}`);
       $("#da-prev-page").prop("disabled", currentPage <= 1);
       $("#da-next-page").prop("disabled", currentPage >= totalPages);
 
-      renderSummary(data.summary || data.stats || {});
+      renderSummary(res?.stats || {});
       renderRows(records);
     } catch (err) {
       $("#da-tbody").html(
