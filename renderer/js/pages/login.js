@@ -117,9 +117,130 @@ $(async function () {
     $("#eye-closed").toggleClass("hidden", !isHidden);
   });
 
+  // --- Forgot Password / Forgot MFA Modal ---
+  $("body").append(`
+    <div id="recovery-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
+      <div class="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-6 py-4">
+          <div>
+            <h3 id="rec-title" class="text-base font-bold text-slate-900">Account Recovery</h3>
+            <p id="rec-sub" class="text-xs text-slate-500">Choose how you'd like to regain access</p>
+          </div>
+          <button type="button" id="rec-close" class="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-200/70 text-lg text-slate-500 hover:bg-slate-300">&times;</button>
+        </div>
+
+        <div class="p-6">
+          <!-- Step 1: Choose Option -->
+          <div id="rec-step-choose" class="space-y-3">
+            <button type="button" id="btn-rec-password" class="flex w-full items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-300 hover:bg-indigo-50/50">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+              </span>
+              <div>
+                <p class="text-sm font-bold text-slate-900">Send reset link to email</p>
+                <p class="text-xs text-slate-500">Receive a password reset link in your inbox.</p>
+              </div>
+            </button>
+
+            <button type="button" id="btn-rec-mfa" class="flex w-full items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-amber-300 hover:bg-amber-50/50">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              </span>
+              <div>
+                <p class="text-sm font-bold text-slate-900">Forgot MFA code</p>
+                <p class="text-xs text-slate-500">Email administration (hr@voctrum.com) to reset 2FA.</p>
+              </div>
+            </button>
+          </div>
+
+          <!-- Step 2: Send Password Reset Link -->
+          <form id="rec-step-password" class="hidden space-y-4">
+            <p class="text-xs text-slate-500">Enter your work email and we'll send you a secure password reset link (valid for 10 minutes).</p>
+            <input id="rec-pwd-email" type="email" required placeholder="you@voctrum.com" class="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+            <div class="flex gap-2.5">
+              <button type="button" class="rec-back flex-1 rounded-xl border border-slate-200 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Back</button>
+              <button id="rec-pwd-submit" type="submit" class="flex-1 rounded-xl bg-indigo-600 py-2.5 text-xs font-bold text-white hover:bg-indigo-700">Send Reset Link</button>
+            </div>
+          </form>
+
+          <!-- Step 3: Confirm Forgot MFA Email to hr@voctrum.com -->
+          <form id="rec-step-mfa" class="hidden space-y-4">
+            <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900">
+              <p class="font-bold">Confirmation</p>
+              <p class="mt-1 leading-relaxed">An email will be sent to <strong>hr@voctrum.com</strong> stating that you forgot or lost access to your MFA authenticator app, along with your employee details (name, ID, email, department, and phone).</p>
+            </div>
+            <input id="rec-mfa-email" type="email" required placeholder="Your work email (e.g. you@voctrum.com)" class="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20" />
+            <div class="flex gap-2.5">
+              <button type="button" class="rec-back flex-1 rounded-xl border border-slate-200 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+              <button id="rec-mfa-submit" type="submit" class="flex-1 rounded-xl bg-amber-600 py-2.5 text-xs font-bold text-white hover:bg-amber-700">Okay, Send Email</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  `);
+
+  function showRecStep(step) {
+    $("#rec-step-choose, #rec-step-password, #rec-step-mfa").addClass("hidden");
+    $(`#rec-step-${step}`).removeClass("hidden");
+    if (step === "choose") {
+      $("#rec-title").text("Account Recovery");
+      $("#rec-sub").text("Choose how you'd like to regain access");
+    } else if (step === "password") {
+      $("#rec-title").text("Reset Password");
+      $("#rec-sub").text("We'll email you a secure reset link");
+      $("#rec-pwd-email").val($("#email").val().trim()).focus();
+    } else {
+      $("#rec-title").text("Forgot MFA Code");
+      $("#rec-sub").text("Notify administration at hr@voctrum.com");
+      $("#rec-mfa-email").val($("#email").val().trim()).focus();
+    }
+  }
+
+  function closeRecoveryModal() {
+    $("#recovery-modal").addClass("hidden").removeClass("flex");
+  }
+
   $("#forgot-password-link").on("click", function (e) {
     e.preventDefault();
-    window.UI.toast("Please contact HR or IT Support to reset your password.", "info");
+    showRecStep("choose");
+    $("#recovery-modal").removeClass("hidden").addClass("flex");
+  });
+
+  $("#rec-close").on("click", closeRecoveryModal);
+  $("#recovery-modal").on("click", function (e) { if (e.target === this) closeRecoveryModal(); });
+  $(".rec-back").on("click", () => showRecStep("choose"));
+  $("#btn-rec-password").on("click", () => showRecStep("password"));
+  $("#btn-rec-mfa").on("click", () => showRecStep("mfa"));
+
+  $("#rec-step-password").on("submit", async function (e) {
+    e.preventDefault();
+    const email = $("#rec-pwd-email").val().trim();
+    const $btn = $("#rec-pwd-submit").prop("disabled", true).text("Sending...");
+    try {
+      const res = await window.Api.post("/Account-InitiatePassword", { email, role: "employee" }, { skipAuthRedirect: true });
+      window.UI.toast(res?.message || "Password reset link sent to your email.", "success");
+      closeRecoveryModal();
+    } catch {
+      // Api shows error toast
+    } finally {
+      $btn.prop("disabled", false).text("Send Reset Link");
+    }
+  });
+
+  $("#rec-step-mfa").on("submit", async function (e) {
+    e.preventDefault();
+    const email = $("#rec-mfa-email").val().trim();
+    const $btn = $("#rec-mfa-submit").prop("disabled", true).text("Sending...");
+    try {
+      const res = await window.Api.post("/Account-ForgotMFA", { email, role: "employee" }, { skipAuthRedirect: true });
+      window.UI.toast(res?.message || "MFA reset request sent to hr@voctrum.com.", "success");
+      closeRecoveryModal();
+    } catch {
+      // Api shows error toast
+    } finally {
+      $btn.prop("disabled", false).text("Okay, Send Email");
+    }
   });
 
   // Pause SVG scene animations when tab is hidden
