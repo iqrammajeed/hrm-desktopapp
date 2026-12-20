@@ -269,6 +269,15 @@
                     </button>
                   </div>
 
+                    <button type="button" id="menu-meeting" class="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 dark:text-slate-200 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300">
+                      <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition group-hover:bg-indigo-500/15 group-hover:text-indigo-600 dark:bg-slate-800 dark:text-slate-400 dark:group-hover:text-indigo-300">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </span>
+                      <span>In meeting</span>
+                    </button>
+
                   <div class="border-t border-slate-100 p-1.5 dark:border-slate-800">
                     <button type="button" id="menu-signout" class="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15">
                       <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-500 transition group-hover:bg-rose-500 group-hover:text-white dark:bg-rose-500/15">
@@ -290,6 +299,434 @@
       const $existingContent = $("#app-root").contents().detach();
       $("#app-root").html(shellHtml);
       $("#page-content").append($existingContent);
+
+      // Inject meeting-status modal HTML (singleton; guards against double load)
+      if ($("#meeting-status-modal").length === 0) {
+        $("body").append(`
+        <div id="meeting-status-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="meeting-modal-title">
+          <!-- Backdrop -->
+          <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 ease-out" id="meeting-modal-backdrop"></div>
+          <!-- Modal panel -->
+          <div class="relative z-10 w-full max-w-md mx-4 transform transition-all duration-300 ease-out opacity-0 scale-95 translate-y-4" id="meeting-modal-panel">
+            <div class="rounded-2xl border border-slate-200/80 bg-white shadow-2xl shadow-slate-900/20 dark:border-slate-700 dark:bg-slate-900 p-6">
+              <div class="flex items-center justify-between mb-5">
+                <h3 id="meeting-modal-title" class="text-base font-bold text-slate-900 dark:text-white">Set meeting status</h3>
+                <button type="button" id="meeting-modal-close" aria-label="Close meeting status modal" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-white transition">
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+
+              <form id="meeting-status-form" class="space-y-4">
+                <!-- Meeting Type -->
+                <div>
+                  <label for="meeting-type" class="block text-xs font-semibold text-slate-700 mb-1.5 dark:text-slate-200">Meeting type <span class="text-red-500">*</span></label>
+                  <select id="meeting-type" name="meetingType" aria-required="true" aria-describedby="meeting-type-error" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500">
+                    <option value="">Select meeting type</option>
+                    <option value="internal">Internal</option>
+                    <option value="client">Client call</option>
+                    <option value="interview">Interview</option>
+                    <option value="training">Training</option>
+                    <option value="oneonone">One-on-one</option>
+                    <option value="other">Other</option>
+                  </select>
+                  <p id="meeting-type-error" class="mt-1 text-[10px] text-red-500 hidden" role="alert">Meeting type is required.</p>
+                </div>
+
+                <!-- Description -->
+                <div>
+                  <label for="meeting-description" class="block text-xs font-semibold text-slate-700 mb-1.5 dark:text-slate-200">Description <span class="text-red-500">*</span></label>
+                  <textarea id="meeting-description" name="description" rows="3" aria-required="true" aria-describedby="meeting-desc-error" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500" placeholder="What is this meeting about?"></textarea>
+                  <div class="flex justify-end mt-1">
+                    <span id="meeting-desc-counter" class="text-[10px] text-slate-400">0/200</span>
+                  </div>
+                  <p id="meeting-desc-error" class="mt-1 text-[10px] text-red-500 hidden" role="alert">Description is required.</p>
+                </div>
+
+                <!-- Invitees / email chip input -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5 dark:text-slate-200">Invite members <span class="text-slate-400 font-normal">(optional)</span></label>
+                  <p class="text-[10px] text-slate-400 mb-2">Comma-separated email addresses (max 20).</p>
+                  <div id="meeting-invitees-input" aria-describedby="meeting-invitees-error" class="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 min-h-[44px] items-center focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 transition dark:border-slate-700 dark:bg-slate-800">
+                    <input id="meeting-invitees-text" type="text" name="invitees" placeholder="e.g. alex@voctrum.com" class="flex-1 bg-transparent border-none outline-none px-2 text-sm text-slate-700 placeholder-slate-400 dark:text-slate-100 dark:placeholder-slate-500" autocomplete="off" spellcheck="false">
+                  </div>
+                  <span id="meeting-invitees-count" class="text-[10px] text-slate-400">0 invited</span>
+                  <p id="meeting-invitees-error" class="mt-1 text-[10px] text-red-500 hidden" role="alert">Please fix invalid email addresses.</p>
+                </div>
+
+                <!-- Submit -->
+                <div class="mt-6 flex justify-end gap-2">
+                  <button type="button" id="meeting-modal-cancel" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Cancel</button>
+                  <button type="submit" id="meeting-modal-submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-bold text-white shadow-sm shadow-indigo-500/25 transition hover:bg-indigo-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">Create meeting</button>
+                </div>
+
+                <!-- Inline submit error -->
+                <p id="meeting-submit-error" class="mt-3 text-[10px] text-red-500 text-center hidden" role="alert"></p>
+              </form>
+            </div>
+          </div>
+        </div>
+        `);
+      }
+
+      // ---------- Meeting Status Modal JS (single-init guard) ----------
+      if (window.__meetingStatusInit) return;
+      window.__meetingStatusInit = true;
+
+      const meetingTypes = [
+        { value: "internal", label: "Internal" },
+        { value: "client", label: "Client call" },
+        { value: "interview", label: "Interview" },
+        { value: "training", label: "Training" },
+        { value: "oneonone", label: "One-on-one" },
+        { value: "other", label: "Other" }
+      ];
+
+      // DOM refs
+      const $modal = $("#meeting-status-modal");
+      const $panel = $("#meeting-modal-panel");
+      const $backdrop = $("#meeting-modal-backdrop");
+      const $form = $("#meeting-status-form");
+      const $typeSel = $("#meeting-type");
+      const $desc = $("#meeting-description");
+      const $descCounter = $("#meeting-desc-counter");
+      const $inviteesBox = $("#meeting-invitees-input");
+      const $inviteesText = $("#meeting-invitees-text");
+      const $inviteesCount = $("#meeting-invitees-count");
+      const $submitBtn = $("#meeting-modal-submit");
+      const $cancelBtn = $("#meeting-modal-cancel");
+      const $closeBtn = $("#meeting-modal-close");
+      const $submitError = $("#meeting-submit-error");
+
+      // Field error refs
+      const $typeError = $("#meeting-type-error");
+      const $descError = $("#meeting-desc-error");
+      const $invError = $("#meeting-invitees-error");
+
+      // State
+      let invitees = [];        // array of {email, id}
+      let dirty = false;
+      let submitting = false;
+      let returnFocus = null;
+
+      // ---------- helpers ----------
+      function escHtml(str) {
+        return $("<div>").text(str == null ? "" : str).html();
+      }
+
+      function isValidEmail(email) {
+        // simple but reasonable email check
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      }
+
+      function normalizeEmails(raw) {
+        if (!raw) return [];
+        return String(raw)
+          .split(/[,\s;]+/)
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean);
+      }
+
+      function chipId(email) {
+        return "chip-" + email.replace(/[^a-z0-9]/gi, "");
+      }
+
+      function renderChips() {
+        $inviteesBox.children(".meeting-chip").remove();
+        invitees.forEach((inv) => {
+          const $chip = $(`
+            <span class="meeting-chip inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200" data-email="${escHtml(inv.email)}">
+              ${escHtml(inv.email)}
+              <button type="button" class="remove-chip ml-0.5 -mr-1 h-3 w-3 rounded-full border border-slate-400/60 bg-white text-slate-500 text-[8px] leading-none hover:bg-slate-200 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600 focus:outline-none" aria-label="Remove ${escHtml(inv.email)}">
+                &times;
+              </button>
+            </span>
+          `);
+          $inviteesText.before($chip);
+        });
+        $inviteesCount.text(`${invitees.length} invited`);
+      }
+
+      function addInvitee(email) {
+        email = String(email).trim().toLowerCase();
+        if (!email) return false;
+        if (!isValidEmail(email)) return "invalid";
+        if (invitees.some((i) => i.email === email)) return "duplicate";
+        if (invitees.length >= 20) return "cap";
+        invitees.push({ email, id: chipId(email) });
+        renderChips();
+        dirty = true;
+        updateSubmitState();
+        return true;
+      }
+
+      function removeInvitee(email) {
+        invitees = invitees.filter((i) => i.email !== email);
+        renderChips();
+        dirty = true;
+        updateSubmitState();
+      }
+
+      function updateSubmitState() {
+        const valid =
+          $typeSel.val() &&
+          $desc.val().trim().length > 0 &&
+          !invitees.some((i) => !isValidEmail(i.email));
+        $submitBtn.prop("disabled", !valid || submitting);
+      }
+
+      function clearErrors() {
+        $typeSel.removeClass("border-red-500 ring-1 ring-red-500").attr("aria-invalid", "false");
+        $desc.removeClass("border-red-500 ring-1 ring-red-500").attr("aria-invalid", "false");
+        $inviteesBox.removeClass("border-red-500 ring-1 ring-red-500").attr("aria-invalid", "false");
+        $typeError.addClass("hidden");
+        $descError.addClass("hidden");
+        $invError.addClass("hidden");
+        $submitError.addClass("hidden");
+        $inviteesBox.children(".meeting-chip").removeClass("border-red-500 bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-300");
+      }
+
+      function validateInline() {
+        let ok = true;
+        clearErrors();
+        if (!$typeSel.val()) {
+          $typeSel.addClass("border-red-500 ring-1 ring-red-500").attr("aria-invalid", "true");
+          $typeError.removeClass("hidden");
+          ok = false;
+        }
+        if (!$desc.val().trim().length) {
+          $desc.addClass("border-red-500 ring-1 ring-red-500").attr("aria-invalid", "true");
+          $descError.removeClass("hidden");
+          ok = false;
+        }
+        const invalidEmails = invitees.filter((i) => !isValidEmail(i.email));
+        if (invalidEmails.length) {
+          $inviteesBox.addClass("border-red-500 ring-1 ring-red-500").attr("aria-invalid", "true");
+          $invError.removeClass("hidden");
+          $inviteesBox.children(".meeting-chip").each(function () {
+            const email = $(this).data("email");
+            if (invalidEmails.includes(email)) {
+              $(this).addClass("border-red-500 bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-300");
+            }
+          });
+          ok = false;
+        }
+        return ok;
+      }
+
+      function setMeetingIndicator(active) {
+        const $dot = $("#topbar-meeting-dot");
+        if (active) {
+          if ($dot.length === 0) {
+            $("#topbar-avatar").after(`<span id="topbar-meeting-dot" class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-slate-800 animate-pulse" title="In meeting"></span>`);
+          }
+          $dot.removeClass("hidden");
+        } else {
+          $dot.remove();
+        }
+      }
+
+      // ---------- open / close ----------
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function openMeetingModal() {
+        returnFocus = document.activeElement;
+        $modal.removeClass("hidden");
+        if (reducedMotion) {
+          $backdrop.removeClass("opacity-0");
+          $panel.removeClass("opacity-0 scale-95 translate-y-4");
+        } else {
+          // small delay to let display:block apply before opacity transition
+          requestAnimationFrame(() => {
+            $backdrop.removeClass("opacity-0");
+            $panel.removeClass("opacity-0 scale-95 translate-y-4");
+          });
+        }
+        $typeSel.val("");
+        $desc.val("");
+        $descCounter.text("0/200");
+        invitees = [];
+        renderChips();
+        dirty = false;
+        submitting = false;
+        $submitBtn.prop("disabled", true);
+        clearErrors();
+        $modal.attr("aria-hidden", "false");
+        document.addEventListener("keydown", trapMeetingKeydown);
+        $desc.trigger("focus");
+      }
+
+      function closeMeetingModal() {
+        if (reducedMotion) {
+          $modal.addClass("hidden");
+          $modal.attr("aria-hidden", "true");
+        } else {
+          $backdrop.addClass("opacity-0");
+          $panel.addClass("opacity-0 scale-95 translate-y-4");
+          setTimeout(() => {
+            $modal.addClass("hidden");
+            $modal.attr("aria-hidden", "true");
+          }, 300);
+        }
+        document.removeEventListener("keydown", trapMeetingKeydown);
+        dirty = false;
+        submitting = false;
+        $submitBtn.prop("disabled", true);
+        clearErrors();
+        if (returnFocus) {
+          returnFocus.focus();
+          returnFocus = null;
+        }
+        setMeetingIndicator(false);
+      }
+
+      function trapMeetingKeydown(e) {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          (async () => {
+            if (!(await confirmDiscard())) return;
+            closeMeetingModal();
+          })();
+          return;
+        }
+        if (e.key !== "Tab") return;
+        const focusables = $panel.find("input, select, textarea, button, [tabindex]:not([tabindex='-1'])").filter(":visible");
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+
+      function confirmDiscard() {
+        if (!dirty) return true;
+        return window.UI.confirm({
+          title: "Discard changes?",
+          message: "You have unsaved changes. Are you sure you want to discard them?",
+          confirmText: "Discard"
+        });
+      }
+
+      // ---------- event wiring ----------
+      $typeSel.on("change", () => { dirty = true; updateSubmitState(); });
+      $desc.on("input", () => {
+        const len = $desc.val().length;
+        $descCounter.text(`${len}/200`);
+        dirty = true;
+        updateSubmitState();
+      });
+
+      // Chip text input: Enter/comma/Tab/paste add emails
+      $inviteesText.on("keydown", (e) => {
+        const val = $inviteesText.val();
+        if (e.key === "Enter" || e.key === ",") {
+          e.preventDefault();
+          const res = addInvitee(val);
+          if (res === "invalid" || res === "cap") {
+            $inviteesText.val("");
+            updateSubmitState();
+            return;
+          }
+          $inviteesText.val("");
+        } else if (e.key === "Backspace" && !val && invitees.length) {
+          e.preventDefault();
+          removeInvitee(invitees[invitees.length - 1].email);
+        }
+      });
+
+      $inviteesText.on("paste", (e) => {
+        e.preventDefault();
+        const paste = (e.originalEvent.clipboardData || window.clipboardData).getData("text");
+        normalizeEmails(paste).forEach((em) => addInvitee(em));
+        updateSubmitState();
+      });
+
+      // Remove chip on click
+      $inviteesBox.on("click", ".remove-chip", function (e) {
+        e.stopPropagation();
+        const email = $(this).closest(".meeting-chip").data("email");
+        removeInvitee(email);
+      });
+
+      $cancelBtn.on("click", async () => {
+        if (!(await confirmDiscard())) return;
+        closeMeetingModal();
+      });
+
+      $closeBtn.on("click", async () => {
+        if (!(await confirmDiscard())) return;
+        closeMeetingModal();
+      });
+
+      // backdrop click
+      $backdrop.on("click", async () => {
+        if (!(await confirmDiscard())) return;
+        closeMeetingModal();
+      });
+
+      // ---------- submit ----------
+      $form.on("submit", async (e) => {
+        e.preventDefault();
+        if (submitting) return;
+        if (!validateInline()) {
+          updateSubmitState();
+          return;
+        }
+
+        submitting = true;
+        $submitBtn.prop("disabled", true);
+        const origHtml = $submitBtn.html();
+        $submitBtn.html(`<svg class="h-4 w-4 mr-1 animate-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6M12 18l-6-6"/></svg> Creating...`);
+        clearErrors();
+
+        const payload = {
+          form: {
+            meetingType: $typeSel.val(),
+            description: $desc.val().trim(),
+            invitees: invitees.map((i) => i.email),
+            status: "in_meeting"
+            /* Field names above (meetingType, description, invitees, status) map to the
+               /Session-Status controller's action/title/description/members. Adjust these
+               keys here to match the controller's expected payload exactly. */
+          }
+        };
+
+        try {
+          const res = await window.Api.post("/Session-Status", payload, { suppressErrorToast: true });
+          if (res && res.success === false) {
+            throw new Error(res.message || "Failed to create meeting");
+          }
+          // success
+          $modal.addClass("hidden");
+          window.UI.toast("Meeting created", "success");
+          $(window).trigger("session-status:changed");
+          setMeetingIndicator(true);
+          $form.trigger("reset");
+          invitees = [];
+          renderChips();
+          dirty = false;
+          submitting = false;
+          $submitBtn.html(origHtml);
+        } catch (err) {
+          submitting = false;
+          $submitBtn.prop("disabled", false);
+          $submitBtn.html(origHtml);
+          const msg = err && err.message ? err.message : "Could not create meeting. Try again.";
+          $submitError.text(msg).removeClass("hidden");
+          // keep modal open with user input intact
+        }
+      });
+
+      // ---------- menu wiring ----------
+      $("#menu-meeting").on("click", (e) => {
+        e.stopPropagation();
+        closeProfileDropdown();
+        openMeetingModal();
+      });
       $("#page-title").text(title);
       $("#topbar-user").text(displayName);
       $("#dropdown-user-email").text(user?.email || "—");
