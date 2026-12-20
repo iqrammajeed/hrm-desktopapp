@@ -760,9 +760,80 @@ $(async function () {
     $("#leave-reason").val(text).trigger("input").focus();
   });
 
+  let templateSearchQuery = "";
+  let templateCategoryFilter = "all";
+
+  function getTemplateCategoryMeta(cat) {
+    const c = (cat || "").toLowerCase();
+    if (c === "health") {
+      return {
+        pill: "bg-emerald-500/12 text-emerald-700 ring-emerald-500/20 dark:bg-emerald-400/15 dark:text-emerald-300",
+        hover: "hover:border-emerald-300 hover:shadow-emerald-500/10",
+        icon: `<svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>`
+      };
+    }
+    if (c === "family") {
+      return {
+        pill: "bg-indigo-500/12 text-indigo-700 ring-indigo-500/20 dark:bg-indigo-400/15 dark:text-indigo-300",
+        hover: "hover:border-indigo-300 hover:shadow-indigo-500/10",
+        icon: `<svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-4a4 4 0 11-8 0 4 4 0 018 0zm6 0a3 3 0 11-6 0"/></svg>`
+      };
+    }
+    return {
+      pill: "bg-violet-500/12 text-violet-700 ring-violet-500/20 dark:bg-violet-400/15 dark:text-violet-300",
+      hover: "hover:border-violet-300 hover:shadow-violet-500/10",
+      icon: `<svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path stroke-linecap="round" d="M6 20v-1a6 6 0 0112 0v1"/></svg>`
+    };
+  }
+
+  function renderTemplateCategories() {
+    const uniqueCats = [...new Set(LEAVE_TEMPLATES.map((t) => t.category).filter(Boolean))];
+    const cats = ["all", ...uniqueCats];
+    const $wrap = $("#leave-template-categories").empty();
+    cats.forEach((cat) => {
+      const active = templateCategoryFilter === cat;
+      const label = cat === "all" ? "All" : cat;
+      $wrap.append(`
+        <button type="button" data-tpl-cat="${esc(cat)}" class="tpl-cat-chip rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 ${active ? "bg-indigo-600 text-white shadow-sm" : "border border-slate-200/90 bg-white/90 text-slate-600 hover:border-indigo-200 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"}">
+          ${esc(label)}
+        </button>
+      `);
+    });
+  }
+
   function renderTemplates() {
     const $list = $("#leave-template-list").empty();
-    LEAVE_TEMPLATES.forEach((t) => {
+    const q = templateSearchQuery.trim().toLowerCase();
+
+    const filtered = LEAVE_TEMPLATES.filter((t) => {
+      if (templateCategoryFilter !== "all" && t.category !== templateCategoryFilter) return false;
+      if (q) {
+        const hay = `${t.title} ${t.category} ${t.header || ""} ${t.body || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    $("#leave-template-count").text(`${filtered.length} ${filtered.length === 1 ? "template" : "templates"}`);
+    $("#leave-template-search-clear").toggleClass("hidden", !q).toggleClass("flex", !!q);
+
+    if (filtered.length === 0) {
+      $list.append(`
+        <div class="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 py-12 text-center dark:border-slate-700 dark:bg-slate-800/40">
+          <svg class="h-10 w-10 text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+          </svg>
+          <p class="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200">No templates match "${esc(templateSearchQuery)}"</p>
+          <p class="mt-0.5 text-xs text-slate-400">Try a different keyword or switch the category filter.</p>
+          <button type="button" id="leave-template-reset-filters" class="mt-3 rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-600 hover:text-white dark:bg-indigo-500/15 dark:text-indigo-300">Clear filters</button>
+        </div>
+      `);
+      return;
+    }
+
+    filtered.forEach((t, idx) => {
+      const meta = getTemplateCategoryMeta(t.category);
       const filledBody = t.body
         .replace(/{manager}/g, approverName)
         .replace(/{employee}/g, "Afshan")
@@ -770,21 +841,29 @@ $(async function () {
         .replace(/{department}/g, "Human Resources")
         .replace(/{date}/g, $("#leave-from").val() || "____")
         .replace(/{festival}/g, "the festival");
-      const filledFooter = t.footer
-        .replace(/{employee}/g, "Afshan")
-        .replace(/{employeeId}/g, "EMP-001")
-        .replace(/{department}/g, "Human Resources");
+
+      const previewLine = filledBody.replace(/\s*\n+\s*/g, " ").trim();
+
       $list.append(`
-        <button type="button" data-template-id="${t.id}" class="template-card w-full group relative flex flex-col rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-200 hover:shadow-sm hover:bg-indigo-50/50 dark:border-slate-700 dark:bg-slate-800/60">
-          <div class="mb-2 flex items-start gap-2">
-            <span class="inline-flex items-center gap-1 rounded-full border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300">${esc(t.category)}</span>
+        <button type="button" data-template-id="${t.id}" style="animation-delay:${Math.min(idx * 30, 240)}ms" class="template-card modal-stagger-item group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-50/60 hover:shadow-md ${meta.hover} active:scale-[0.99] dark:border-slate-700/80 dark:bg-slate-800/60 dark:hover:bg-slate-800">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset ${meta.pill}">
+                ${meta.icon}
+                ${esc(t.category)}
+              </span>
+              <span class="text-[11px] font-semibold text-indigo-600 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100 dark:text-indigo-400">
+                Use &rarr;
+              </span>
+            </div>
+            <h4 class="mt-2.5 text-sm font-bold text-slate-900 transition-colors group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-300">${esc(t.title)}</h4>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400" style="display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">
+              ${esc(previewLine)}
+            </p>
           </div>
-          <h4 class="mb-1 text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">${esc(t.title)}</h4>
-          <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/50">
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${esc(filledBody).replace(/\n/g, "<br>")}</p>
-          </div>
-          <div class="mt-3 pt-2 border-t border-slate-100/50 dark:border-slate-800/30">
-            <p class="text-[10px] text-slate-400 dark:text-slate-500 leading-relaxed">${esc(filledFooter).replace(/\n/g, "<br>")}</p>
+          <div class="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[10px] font-medium text-slate-400 dark:border-slate-700/60">
+            <span class="truncate pr-2">${esc((t.header || "").replace(/^Subject:\s*/i, ""))}</span>
+            <span class="shrink-0 font-semibold text-slate-500 dark:text-slate-300">Insert</span>
           </div>
         </button>
       `);
@@ -792,14 +871,21 @@ $(async function () {
   }
 
   function openTemplateView() {
+    templateSearchQuery = "";
+    templateCategoryFilter = "all";
+    $("#leave-template-search").val("");
+    renderTemplateCategories();
     renderTemplates();
+    $("#leave-modal-panel").removeClass("max-w-xl").addClass("max-w-4xl");
     $("#leave-form-view").addClass("hidden");
     $("#leave-success-view").addClass("hidden").removeClass("flex");
     $("#leave-template-view").removeClass("hidden").addClass("flex");
+    setTimeout(() => $("#leave-template-search").focus(), 120);
   }
 
   function closeTemplateView() {
     $("#leave-template-view").addClass("hidden").removeClass("flex");
+    $("#leave-modal-panel").removeClass("max-w-4xl").addClass("max-w-xl");
     $("#leave-form-view").removeClass("hidden");
   }
 
@@ -807,6 +893,8 @@ $(async function () {
     $("#leave-form")[0].reset();
     $("#reason-char-count").text("0 / 300");
     $("#leave-form-error").addClass("hidden");
+    $("#leave-modal-panel").removeClass("max-w-4xl").addClass("max-w-xl");
+    $("#leave-template-view").addClass("hidden").removeClass("flex");
     $("#leave-form-view").removeClass("hidden");
     $("#leave-success-view").addClass("hidden").removeClass("flex");
     selectLeaveType("Earned");
@@ -825,15 +913,40 @@ $(async function () {
   function closeModal() {
     const $panel = $("#leave-modal-panel");
     $panel.removeClass("is-open");
-    setTimeout(() => $("#leave-modal").addClass("hidden").removeClass("flex"), 200);
+    setTimeout(() => {
+      $("#leave-modal").addClass("hidden").removeClass("flex");
+      $("#leave-modal-panel").removeClass("max-w-4xl").addClass("max-w-xl");
+    }, 200);
   }
 
   $("#btn-apply-leave").on("click", openModal);
-  $("#leave-modal-close, #leave-cancel").on("click", closeModal);
+  $("#leave-modal-close, #leave-cancel, #leave-template-close, #leave-template-cancel").on("click", closeModal);
   $("#leave-modal").on("click", function (e) { if (e.target === this) closeModal(); });
   $("#leave-template-link").on("click", function (e) { e.preventDefault(); openTemplateView(); });
-  $("#leave-template-back").on("click", closeTemplateView);
-  $("#leave-template-cancel").on("click", closeModal);
+  $("#leave-template-back, #leave-template-back-footer").on("click", closeTemplateView);
+
+  $("#leave-template-search").on("input", function () {
+    templateSearchQuery = $(this).val();
+    renderTemplates();
+  });
+  $("#leave-template-search-clear").on("click", function () {
+    templateSearchQuery = "";
+    $("#leave-template-search").val("").focus();
+    renderTemplates();
+  });
+  $(document).on("click", ".tpl-cat-chip", function () {
+    templateCategoryFilter = $(this).data("tpl-cat");
+    renderTemplateCategories();
+    renderTemplates();
+  });
+  $(document).on("click", "#leave-template-reset-filters", function () {
+    templateSearchQuery = "";
+    templateCategoryFilter = "all";
+    $("#leave-template-search").val("").focus();
+    renderTemplateCategories();
+    renderTemplates();
+  });
+
   $(document).on("click", "[data-template-id]", function () {
     const tpl = LEAVE_TEMPLATES.find((t) => t.id === $(this).data("template-id"));
     if (!tpl) return;
@@ -846,10 +959,16 @@ $(async function () {
       .replace(/{festival}/g, "the festival");
     $("#leave-reason").val(body).trigger("input").focus();
     closeTemplateView();
-    setTimeout(() => $("#leave-form-view").removeClass("hidden"), 50);
+    window.UI?.toast?.(`Inserted "${tpl.title}" template`, "success");
   });
   $(document).on("keydown.leaveModal", (e) => {
-    if (e.key === "Escape" && !$("#leave-modal").hasClass("hidden")) closeModal();
+    if (e.key === "Escape" && !$("#leave-modal").hasClass("hidden")) {
+      if (!$("#leave-template-view").hasClass("hidden")) {
+        closeTemplateView();
+      } else {
+        closeModal();
+      }
+    }
   });
 
   $("#leave-form").on("submit", async function (e) {
