@@ -290,12 +290,11 @@ $(async function () {
           </td>
           <td class="title-cell">
             <div class="ticket-title">${escHtml(t.title || "—")}</div>
-            <div class="ticket-description">${escHtml(shortDesc)}</div>
           </td>
           <td>${categoryTagHtml(category)}</td>
           <td>${urgencyTagHtml(urgency)}</td>
           <td><span class="ticket-meta">${relativeDate(created)}</span></td>
-          <td class="desc-cell">${escHtml(shortDesc)}</td>
+          <td class="desc-cell"><div class="ticket-description-cell">${escHtml(shortDesc || "—")}</div></td>
           <td class="status-cell">${statusTagHtml(status)}</td>
         </tr>
       `);
@@ -645,11 +644,19 @@ $(async function () {
     });
     const index = ["low", "medium", "high"].indexOf(u);
     const $btn = $urgencyBtns.eq(index);
-    if (animate !== false && $btn.length) {
-      const left = $btn.position().left;
-      const width = $btn.outerWidth();
+    if ($btn.length) {
+      const btnEl = $btn[0];
+      const left = btnEl.offsetLeft;
+      const width = btnEl.offsetWidth;
       $("#field-urgency").css("--urgency-index", index);
-      $urgencyPill.css({ left, width });
+      if (animate === false) {
+        $urgencyPill.css({ transition: "none", left, width });
+        // Force reflow then restore transition
+        void $urgencyPill[0].offsetWidth;
+        $urgencyPill.css("transition", "");
+      } else {
+        $urgencyPill.css({ left, width });
+      }
     }
     $urgencyHint.html(URGENCY_HINTS[u] || URGENCY_HINTS.medium);
     $urgencyHint.toggleClass("critical", u === "critical");
