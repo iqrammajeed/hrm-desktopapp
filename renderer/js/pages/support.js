@@ -19,7 +19,7 @@ $(async function () {
       const $tbody = $("#support-tbody").empty();
 
       if (tickets.length === 0) {
-        $tbody.append('<tr><td colspan="5" class="px-6 py-8 text-center text-sm text-slate-400">No support tickets found.</td></tr>');
+        $tbody.append('<tr><td colspan="7" class="px-6 py-8 text-center text-sm text-slate-400">No support tickets found.</td></tr>');
         return;
       }
 
@@ -27,16 +27,20 @@ $(async function () {
         const $row = $(`
           <tr class="hover:bg-slate-50/70">
             <td class="px-6 py-3.5 text-xs font-semibold text-slate-800"></td>
+            <td class="px-6 py-3.5 text-xs font-semibold text-slate-800"></td>
             <td class="px-4 py-3.5 text-xs text-slate-600"></td>
             <td class="px-4 py-3.5 text-xs capitalize text-slate-600"></td>
+            <td class="px-4 py-3.5 text-xs text-slate-500"></td>
             <td class="px-4 py-3.5 text-xs text-slate-500 max-w-xs truncate"></td>
             <td class="px-6 py-3.5 text-right">${statusBadge(t.status)}</td>
           </tr>
         `);
-        $row.find("td").eq(0).text(t.title || "—");
-        $row.find("td").eq(1).text(t.category || "—");
-        $row.find("td").eq(2).text(t.urgency || "—");
-        $row.find("td").eq(3).text(t.description || "—").attr("title", t.description || "");
+        $row.find("td").eq(0).text(t.ticketId || `TCK-${String(t._id).slice(-6).toUpperCase()}`);
+        $row.find("td").eq(1).text(t.title || "—");
+        $row.find("td").eq(2).text(t.category || "—");
+        $row.find("td").eq(3).text(t.urgency || "—");
+        $row.find("td").eq(4).text(t.date || "—");
+        $row.find("td").eq(5).text(t.description || "—").attr("title", t.description || "");
         $tbody.append($row);
       });
     } catch (err) {

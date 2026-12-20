@@ -22,9 +22,11 @@
           <table class="w-full text-left text-sm">
             <thead>
               <tr class="border-b border-slate-100 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <th class="px-6 py-3">Ticket</th>
                 <th class="px-6 py-3">Title</th>
                 <th class="px-4 py-3">Category</th>
                 <th class="px-4 py-3">Urgency</th>
+                <th class="px-4 py-3">Date</th>
                 <th class="px-4 py-3">Description</th>
                 <th class="px-6 py-3 text-right">Status</th>
               </tr>
@@ -60,11 +62,10 @@
           <div>
             <label for="ticket-category" class="mb-1 block text-xs font-semibold text-slate-700">Category</label>
             <select id="ticket-category" required class="input-field">
-              <option value="Hardware">Hardware</option>
-              <option value="Software">Software</option>
-              <option value="Network">Network</option>
-              <option value="Access">Access</option>
-              <option value="Other">Other</option>
+              <option value="hardware">Hardware</option>
+              <option value="software">Software</option>
+              <option value="network">Network</option>
+              <option value="hr-portal">HR Portal</option>
             </select>
           </div>
           <div>
@@ -73,7 +74,6 @@
               <option value="low">Low</option>
               <option value="medium" selected>Medium</option>
               <option value="high">High</option>
-              <option value="critical">Critical</option>
             </select>
           </div>
         </div>
