@@ -628,12 +628,84 @@ $(async function () {
     updateRingAndTimers();
   }
 
+  // --- Trigger B: Client Heartbeat (30s +/- 10% jitter while eligible) ---
+  let heartbeatTimer = null;
+  let trackerSessionId = localStorage.getItem("hrm_tracker_session_id");
+  if (!trackerSessionId) {
+    trackerSessionId = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem("hrm_tracker_session_id", trackerSessionId);
+  }
+
+  function stopHeartbeat() {
+    if (heartbeatTimer) {
+      clearTimeout(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+  }
+
+  async function sendHeartbeat() {
+    try {
+      await window.Api.post(
+        "/Activity-Heartbeat",
+        { sessionId: trackerSessionId },
+        { suppressErrorToast: true, skipAuthRedirect: true }
+      );
+    } catch {
+      // Never block UI on heartbeat failure
+    }
+  }
+
+  function scheduleHeartbeat() {
+    stopHeartbeat();
+    const jitter = 0.9 + Math.random() * 0.2; // +/- 10%
+    const delayMs = Math.round(30000 * jitter);
+    heartbeatTimer = setTimeout(async () => {
+      await sendHeartbeat();
+      if (heartbeatTimer !== null) scheduleHeartbeat();
+    }, delayMs);
+  }
+
+  function syncHeartbeatForState(eligState) {
+    const isEligible =
+      eligState.isLoggedIn &&
+      eligState.hasCheckedIn &&
+      !eligState.hasCheckedOut &&
+      !eligState.onBioBreak &&
+      !eligState.onBreakOne &&
+      !eligState.onBreakTwo &&
+      !eligState.inMeeting;
+
+    if (isEligible) {
+      sendHeartbeat();
+      if (!heartbeatTimer) scheduleHeartbeat();
+    } else {
+      stopHeartbeat();
+    }
+  }
+
+  window.addEventListener("online", () => {
+    if (heartbeatTimer) sendHeartbeat();
+  });
+
+  window.addEventListener("beforeunload", () => {
+    stopHeartbeat();
+    try {
+      const apiBase = window.Api?.BASE_URL || "https://api.voctrum.com/api";
+      navigator.sendBeacon?.(
+        `${apiBase}/Activity-AppClosing`,
+        new Blob([JSON.stringify({ sessionId: trackerSessionId })], { type: "application/json" })
+      );
+    } catch {
+      // Ignore on unload
+    }
+  });
+
   async function loadDashboard() {
     try {
       const data = await window.Api.get("/Session-Show");
       renderSession(data);
       const bt = data?.breakType;
-      window.electronAPI?.updateTrackingState?.({
+      const eligState = {
         isLoggedIn: true,
         hasCheckedIn: !data?.isNoSession,
         hasCheckedOut: !!data?.logoutTime,
@@ -641,7 +713,9 @@ $(async function () {
         onBreakOne: bt === "REGULAR" || bt === "breakOne" || bt === "breakTwo",
         onBreakTwo: false,
         inMeeting: !!data?.inMeeting
-      });
+      };
+      window.electronAPI?.updateTrackingState?.(eligState);
+      syncHeartbeatForState(eligState);
     } catch (err) {
       window.UI.toast(err.message || "Failed to load dashboard.", "error");
     }

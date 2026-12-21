@@ -2,6 +2,7 @@
   const BASE_URL = "https://api.voctrum.com/api";
 
   const Api = {
+    BASE_URL,
     async request(method, endpoint, data = null, options = {}) {
       const {
         showLoader = false,

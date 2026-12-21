@@ -22,6 +22,11 @@
     },
 
     async logout() {
+      try {
+        await window.Api.post("/Activity-Logout", {}, { suppressErrorToast: true, skipAuthRedirect: true });
+      } catch {
+        // Never block logout
+      }
       await window.electronAPI.clearToken();
       localStorage.removeItem("hrm_user");
       await window.electronAPI.navigate("login.html");
