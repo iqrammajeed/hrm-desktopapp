@@ -819,7 +819,7 @@
         setTimeout(() => {
           $("#calc-icon").removeClass("animate-spin");
           $("#calc-text").text("Done ✓");
-          renderKPIs(); renderGauge(); renderCharts(); renderHeatmap(); renderTable();
+          renderKPIs(); renderCharts(); renderHeatmap(); renderTable();
           window.UI.toast("Efficiency recalculated!", "success");
           setTimeout(() => $("#calc-text").text("Calculate"), 1200);
         }, 550);
@@ -884,95 +884,52 @@
         const month = parseInt($("#filter-month").val(), 10) || (new Date().getMonth() + 1);
         const year = parseInt($("#filter-year").val(), 10) || new Date().getFullYear();
 
-        // Meter 1: Overall Efficiency (POST /api/Employee-EfficiencyRate)
-        if (email) {
-          try {
-            const effRes = await window.Api.post(
-              "/Employee-EfficiencyRate",
-              { form: { email, month, year } },
-              { suppressErrorToast: true }
+        try {
+          const res = await window.Api.post(
+            "/Employee-EfficiencyDashboard",
+            { form: { email, month, year } },
+            { suppressErrorToast: true }
+          );
+
+          // Meter 1: Overall Efficiency
+          const effData = res?.overallEfficiency;
+          if (effData && effData.efficiency != null) {
+            updateArcGauge(
+              "#gauge-active-arc",
+              "#gauge-value",
+              "#gauge-label",
+              "#gauge-note",
+              effData.efficiency,
+              `${effData.actualWorkedDays ?? 0} / ${effData.requiredWorkingDays ?? 0} working days`
             );
-            const effData = effRes?.efficiencyData;
-            if (effData && effData.efficiency != null) {
-              updateArcGauge(
-                "#gauge-active-arc",
-                "#gauge-value",
-                "#gauge-label",
-                "#gauge-note",
-                effData.efficiency,
-                `${effData.actualWorkedDays ?? 0} / ${effData.requiredWorkingDays ?? 0} working days`
-              );
-            } else {
-              $("#gauge-value").text("—");
-              $("#gauge-label").text("No data");
-              $("#gauge-note").text("No records for selected month");
-            }
-          } catch {
+          } else {
             $("#gauge-value").text("—");
             $("#gauge-label").text("No data");
             $("#gauge-note").text("No records for selected month");
           }
-        }
 
-        // Meter 2: Daily Arrival Efficiency (Option A — completed working days only)
-        try {
-          const daRes = await window.Api.post(
-            "/Session-EmployeeDailyArrivals",
-            { year, month, page: 1 },
-            { suppressErrorToast: true }
-          );
-          const sessions = Array.isArray(daRes?.sessions) ? daRes.sessions : [];
-          const completed = sessions.filter(
-            (r) => !r.weekOff && !r.leaveIndicator?.hasLeave && r.login && r.logout
-          );
-
-          if (completed.length === 0) {
+          // Meter 2: Daily Arrival Efficiency (Option A)
+          const da = res?.dailyArrivalEfficiency;
+          if (da && da.score != null && da.completedDays > 0) {
+            updateArcGauge(
+              "#da-gauge-active-arc",
+              "#da-gauge-value",
+              "#da-gauge-label",
+              "#da-gauge-note",
+              da.score,
+              `Across ${da.completedDays} completed working ${da.completedDays === 1 ? "day" : "days"}`
+            );
+            $("#da-days-counted").text(`${da.completedDays} completed ${da.completedDays === 1 ? "day" : "days"}`);
+          } else {
             $("#da-gauge-value").text("—");
             $("#da-gauge-label").text("No data");
             $("#da-gauge-note").text("No completed shifts yet");
             $("#da-days-counted").text("0 completed days");
-            return;
           }
-
-          let scoreSum = 0;
-          completed.forEach((r) => {
-            let dayScore = 0;
-            const checkInMins = parseHHMMToMinutes(r.login);
-            const checkOutMins = parseHHMMToMinutes(r.logout);
-            const b1 = Number(r.breakOne?.duration ?? 0);
-            const b2 = Number(r.breakTwo?.duration ?? 0);
-            const bio = Number(r.bioBreak?.totalDuration ?? 0);
-            const totalHrs = parseFloat(r.totalHours ?? 0);
-
-            // Option A: 4 equal checks (25% each)
-            if (checkInMins != null && checkInMins <= 5 * 60 + 35) dayScore += 25;
-            if (b1 <= 30) dayScore += 25;
-            if (b2 <= 30) dayScore += 25;
-            if (bio <= 20) dayScore += 25;
-
-            // Penalty for early checkout (< 14:00) or short net hours (< 7h 10m = 7.167h)
-            const isEarly = !!r.earlySignOut || (checkOutMins != null && checkOutMins < 14 * 60);
-            const isShortHours = totalHrs < (7 + 10 / 60);
-            if (isEarly || isShortHours) {
-              dayScore = Math.max(0, dayScore - 25);
-            }
-            scoreSum += dayScore;
-          });
-
-          const avgScore = scoreSum / completed.length;
-          updateArcGauge(
-            "#da-gauge-active-arc",
-            "#da-gauge-value",
-            "#da-gauge-label",
-            "#da-gauge-note",
-            avgScore,
-            `Across ${completed.length} completed working ${completed.length === 1 ? "day" : "days"}`
-          );
-          $("#da-days-counted").text(`${completed.length} completed ${completed.length === 1 ? "day" : "days"}`);
         } catch {
-          $("#da-gauge-value").text("—");
-          $("#da-gauge-label").text("No data");
-          $("#da-gauge-note").text("Unable to load daily arrivals");
+          $("#gauge-value, #da-gauge-value").text("—");
+          $("#gauge-label, #da-gauge-label").text("Unavailable");
+          $("#gauge-note, #da-gauge-note").text("Restart backend or check connection");
         }
       }
 
@@ -981,7 +938,6 @@
 
       // Initial render
       renderKPIs();
-      renderGauge();
       renderCharts();
       renderHeatmap();
       renderInsights();
