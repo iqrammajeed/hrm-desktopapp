@@ -632,6 +632,16 @@ $(async function () {
     try {
       const data = await window.Api.get("/Session-Show");
       renderSession(data);
+      const bt = data?.breakType;
+      window.electronAPI?.updateTrackingState?.({
+        isLoggedIn: true,
+        hasCheckedIn: !data?.isNoSession,
+        hasCheckedOut: !!data?.logoutTime,
+        onBioBreak: bt === "BIO" || bt === "bioBreak",
+        onBreakOne: bt === "REGULAR" || bt === "breakOne" || bt === "breakTwo",
+        onBreakTwo: false,
+        inMeeting: !!data?.inMeeting
+      });
     } catch (err) {
       window.UI.toast(err.message || "Failed to load dashboard.", "error");
     }
@@ -800,6 +810,12 @@ $(async function () {
           : (isEnding ? "Bio break ended" : "Bio break started"),
         "success"
       );
+      if (kind === "bio" && !isEnding && window.electronAPI?.showNotification) {
+        window.electronAPI.showNotification(
+          "Voctrum — Bio Break Started",
+          "Your bio break is now active. Remember to end it when you return."
+        );
+      }
       await loadDashboard();
       if (!isEnding) {
         // Transition seamlessly into active live timer view inside the modal!
@@ -1570,9 +1586,37 @@ $(async function () {
     renderHolidayList();
   });
 
+  // Listen to MouseIdleTracker events from main process
+  window.electronAPI?.onTrackerWarning?.(({ remainingSec }) => {
+    window.UI.toast(`No mouse activity. Bio break starts in ${remainingSec}s. Move your mouse to cancel.`, "warning", 2500);
+  });
+
+  window.electronAPI?.onTrackerTriggerBioBreak?.(async (payload) => {
+    try {
+      await window.Api.post("/Session-BreakBioIn", payload, { suppressErrorToast: true });
+      window.UI.toast("Bio break started automatically: no mouse activity.", "info", 5000);
+      await loadDashboard();
+    } catch {
+      await loadDashboard();
+    }
+  });
+
   // --- Boot ---
   updateUpcomingHolidayCard();
   updateRingAndTimers();
   setInterval(updateRingAndTimers, 1000);
   await loadDashboard();
+  // Initial eligibility sync once dashboard loads
+  if (sessionData) {
+    const bt = sessionData.breakType;
+    window.electronAPI?.updateTrackingState?.({
+      isLoggedIn: true,
+      hasCheckedIn: !sessionData.isNoSession,
+      hasCheckedOut: !!sessionData.logoutTime,
+      onBioBreak: bt === "BIO" || bt === "bioBreak",
+      onBreakOne: bt === "REGULAR" || bt === "breakOne" || bt === "breakTwo",
+      onBreakTwo: false,
+      inMeeting: !!sessionData.inMeeting
+    });
+  }
 });

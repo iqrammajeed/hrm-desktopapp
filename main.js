@@ -1,7 +1,56 @@
-const { app, BrowserWindow, ipcMain, safeStorage } = require("electron");
+const { app, BrowserWindow, ipcMain, safeStorage, Notification, screen, powerMonitor } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const path = require("path");
 const fs = require("fs");
+const { loadTrackerConfig } = require("./shared/trackerConfig");
+const { MouseIdleTracker } = require("./tracker/mouseTracker");
+
+const trackerConfig = loadTrackerConfig(process.env, console);
+let trackingState = {
+  isLoggedIn: false,
+  hasCheckedIn: false,
+  hasCheckedOut: false,
+  onBioBreak: false,
+  onBreakOne: false,
+  onBreakTwo: false,
+  inMeeting: false
+};
+let mouseTracker = null;
+
+function initMouseTracker() {
+  if (mouseTracker) return;
+  mouseTracker = new MouseIdleTracker({
+    config: trackerConfig,
+    getCursorPos: () => screen.getCursorScreenPoint(),
+    getState: () => trackingState,
+    applyAutoBioBreak: async (payload) => {
+      mainWindow?.webContents.send("tracker:triggerBioBreak", payload);
+      return { status: "created" };
+    },
+    onWarning: ({ remainingSec }) => {
+      mainWindow?.webContents.send("tracker:warning", { remainingSec });
+    },
+    onWarningClear: () => {
+      mainWindow?.webContents.send("tracker:warningClear");
+    },
+    onApplied: () => {
+      if (Notification.isSupported()) {
+        new Notification({
+          title: "Voctrum — Bio Break Started",
+          body: "Bio break started automatically: no mouse activity.",
+          icon: path.join(__dirname, "assets/app_logo.png"),
+          silent: false
+        }).show();
+      }
+    },
+    logger: console
+  });
+  mouseTracker.start();
+
+  ["suspend", "resume", "lock-screen", "unlock-screen"].forEach((evt) => {
+    powerMonitor.on(evt, () => mouseTracker?.resetIdleTimer(evt));
+  });
+}
 
 const TOKEN_FILE = path.join(app.getPath("userData"), "auth-token.enc");
 let mainWindow = null;
@@ -79,6 +128,26 @@ ipcMain.handle("app:navigate", (_event, pageFile) => {
 
 ipcMain.handle("app:getVersion", () => app.getVersion());
 
+ipcMain.handle("tracker:updateState", (_event, nextState) => {
+  if (nextState && typeof nextState === "object") {
+    trackingState = { ...trackingState, ...nextState };
+    mouseTracker?.syncEligibility();
+  }
+  return mouseTracker?.syncEligibility?.() || { eligible: false, reason: "not-started" };
+});
+
+ipcMain.handle("app:notify", (_event, { title, body } = {}) => {
+  if (!Notification.isSupported()) return false;
+  const note = new Notification({
+    title: title || "Voctrum — Modern HRM",
+    body: body || "",
+    icon: path.join(__dirname, "assets/app_logo.png"),
+    silent: false
+  });
+  note.show();
+  return true;
+});
+
 let isInstallingUpdate = false;
 
 ipcMain.handle("app:installUpdate", () => {
@@ -123,6 +192,7 @@ function setupAutoUpdater() {
 
 app.whenReady().then(() => {
   createWindow();
+  initMouseTracker();
   setupAutoUpdater();
 
   app.on("activate", () => {
