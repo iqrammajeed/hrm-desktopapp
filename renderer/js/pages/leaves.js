@@ -563,12 +563,31 @@ $(async function () {
 
     try {
       const res = await window.Api.get("/Leave-GetHistory", { page, limit });
-      const payload = res?.payload || SAMPLE_PAYLOAD;
+      const payload = res?.payload || {
+        leaves: [],
+        casualLeave: 0,
+        sickLeave: 0,
+        compoff: 0,
+        unpaid: 0,
+        linemanager: null,
+        pagination: { totalRecords: 0, totalPages: 1, currentPage: page, limit }
+      };
       currentPayload = payload;
-      currentLeaves = payload.leaves?.length ? payload.leaves : SAMPLE_PAYLOAD.leaves;
-    } catch {
-      currentPayload = SAMPLE_PAYLOAD;
-      currentLeaves = SAMPLE_PAYLOAD.leaves;
+      currentLeaves = Array.isArray(payload.leaves) ? payload.leaves : [];
+    } catch (err) {
+      currentPayload = {
+        leaves: [],
+        casualLeave: 0,
+        sickLeave: 0,
+        compoff: 0,
+        unpaid: 0,
+        linemanager: null,
+        pagination: { totalRecords: 0, totalPages: 1, currentPage: page, limit }
+      };
+      currentLeaves = [];
+      if (window.UI?.toast) {
+        window.UI.toast(err?.message || "Failed to load leave history.", "error");
+      }
     }
 
     const casual = Number(currentPayload.casualLeave ?? 0);
@@ -596,7 +615,7 @@ $(async function () {
     approverName = lm ? [lm.fName, lm.lName].filter(Boolean).join(" ") : "Not assigned";
     const lmInit = approverName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "LM";
     $("#approver-avatar").text(lmInit);
-    $("#line-manager-label").text(`Approver: ${approverName}`);
+    // $("#line-manager-label").text(`Approver: ${approverName}`);
 
     const pagination = currentPayload.pagination || { totalRecords: currentLeaves.length, totalPages: 1, currentPage: 1 };
     totalPages = pagination.totalPages || 1;
@@ -950,9 +969,11 @@ $(async function () {
   $(document).on("click", "[data-template-id]", function () {
     const tpl = LEAVE_TEMPLATES.find((t) => t.id === $(this).data("template-id"));
     if (!tpl) return;
+    const currentUser = window.Auth?.getUser?.() || {};
+    const currentUserEmail = currentUser.email || "Employee";
     const body = tpl.body
-      .replace(/{manager}/g, approverName)
-      .replace(/{employee}/g, "Afshan")
+      .replace(/{manager}/g, "Afshan")
+      .replace(/{employee}/g, currentUserEmail)
       .replace(/{employeeId}/g, "EMP-001")
       .replace(/{department}/g, "Human Resources")
       .replace(/{date}/g, $("#leave-from").val() || "____")
@@ -989,15 +1010,24 @@ $(async function () {
       return;
     }
 
+    if (new Date(form.to) < new Date(form.from)) {
+      $("#leave-form-error").text("To date cannot be earlier than From date.").removeClass("hidden");
+      $("#leave-modal-panel").removeClass("animate-shake-once");
+      void $("#leave-modal-panel")[0].offsetWidth;
+      $("#leave-modal-panel").addClass("animate-shake-once");
+      return;
+    }
+
     $("#leave-submit").prop("disabled", true);
     $("#leave-submit-text").text("Submitting...");
 
     try {
-      await window.Api.post("/Leave-CreateRequest", { form }, { showLoader: true, loaderText: "Submitting request..." });
+      const res = await window.Api.post("/Leave-CreateRequest", { form }, { showLoader: true, loaderText: "Submitting request..." });
+      const successMsg = res?.message || `Request sent to ${approverName} for approval.`;
       $("#leave-form-view").addClass("hidden");
-      $("#leave-success-msg").text(`Request sent to ${approverName} for approval.`);
+      $("#leave-success-msg").text(successMsg);
       $("#leave-success-view").removeClass("hidden").addClass("flex");
-      window.UI.toast("Leave request submitted", "success");
+      window.UI.toast(successMsg, "success");
       setTimeout(async () => {
         closeModal();
         await loadLeaves(1);
