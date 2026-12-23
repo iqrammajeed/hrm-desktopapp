@@ -877,3 +877,103 @@
 .support-modal-subtitle {
   display: block !important;
 }
+
+
+/* ================================================================== */
+/*  Dark Mode Support (html.dark)                                     */
+/* ================================================================== */
+html.dark .support-header,
+html.dark .summary-card,
+html.dark .support-controls,
+html.dark .support-table-wrap,
+html.dark .support-empty,
+html.dark .support-modal-panel,
+html.dark .support-drawer,
+html.dark .ticket-detail-panel {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+html.dark .support-info h2,
+html.dark .summary-number,
+html.dark .support-table td,
+html.dark .support-table th,
+html.dark .support-empty h3,
+html.dark .support-modal-header h3 {
+  color: #f1f5f9;
+}
+
+html.dark .support-info p,
+html.dark .summary-label,
+html.dark .support-rt,
+html.dark .support-empty p {
+  color: #94a3b8;
+}
+
+html.dark .support-rt {
+  background: rgba(51, 65, 85, 0.55);
+  border-color: #475569;
+}
+
+html.dark .filter-chip {
+  background: #0f172a;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+html.dark .filter-chip:hover {
+  background: #334155;
+  color: #f8fafc;
+}
+
+html.dark .filter-chip.is-active {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+
+html.dark .support-search input,
+html.dark .support-select,
+html.dark .support-input,
+html.dark .support-textarea {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+html.dark .support-search input::placeholder,
+html.dark .support-input::placeholder,
+html.dark .support-textarea::placeholder {
+  color: #64748b;
+}
+
+html.dark .support-table thead,
+html.dark .support-table th {
+  background: #0f172a;
+  border-bottom-color: #334155;
+  color: #94a3b8;
+}
+
+html.dark .support-table tbody tr {
+  border-bottom-color: #334155;
+}
+
+html.dark .support-table tbody tr:hover {
+  background: rgba(51, 65, 85, 0.45);
+}
+
+html.dark .skeleton-card {
+  background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+  background-size: 200% 100%;
+}
+
+html.dark .support-modal-backdrop {
+  background: rgba(2, 6, 23, 0.72);
+}
+
+html.dark .support-modal-header,
+html.dark .support-modal-footer {
+  border-color: #334155;
+  background: #1e293b;
+}

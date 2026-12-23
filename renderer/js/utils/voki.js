@@ -521,6 +521,11 @@
     .voki-blink{animation:vokiBlink 4.5s infinite;transform-origin:center}
     @keyframes vokiBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
     @media(prefers-reduced-motion:reduce){.voki-launcher-float,.voki-launcher-float::after,.voki-spark,.voki-blink{animation:none}}
+    .voki-stage-glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 20%,rgba(99,102,241,.16),transparent 60%),radial-gradient(circle at 20% 80%,rgba(168,85,247,.10),transparent 50%);pointer-events:none;z-index:0}
+    .voki-stage-vignette{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 55%,rgba(0,0,0,.14));pointer-events:none;z-index:20}
+    .voki-idle-float{animation:vokiIdleFloat 7s ease-in-out infinite}
+    @keyframes vokiIdleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    @media(prefers-reduced-motion:reduce){.voki-idle-float{animation:none}}
   </style>`);
 
   const AV = `<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-[10px] font-extrabold text-white">V</span>`;
@@ -559,9 +564,11 @@
       </div>
 
       <div id="voki-stage" class="relative h-[300px] shrink-0 overflow-hidden bg-gradient-to-b from-indigo-100 via-violet-50 to-white dark:from-indigo-950 dark:via-slate-900 dark:to-slate-900">
+        <div class="voki-stage-glow pointer-events-none"></div>
         <div class="pointer-events-none absolute left-1/2 top-6 h-48 w-48 -translate-x-1/2 rounded-full bg-indigo-400/25 blur-3xl"></div>
+        <div class="voki-stage-vignette pointer-events-none"></div>
         <span class="voki-spark" style="left:12%;top:60%"></span><span class="voki-spark" style="left:84%;top:40%;animation-delay:1.4s;background:#f0abfc"></span><span class="voki-spark" style="left:22%;top:20%;animation-delay:2.8s"></span><span class="voki-spark" style="left:74%;top:72%;animation-delay:4s;background:#f0abfc"></span>
-        <div id="voki-canvas-host" class="absolute inset-0"></div>
+        <div id="voki-canvas-host" class="voki-idle-float absolute inset-0"></div>
         <div id="voki-skel" class="absolute inset-0 flex animate-pulse items-center justify-center text-xs font-semibold text-indigo-400">Waking Voki up...</div>
         <p id="voki-live-caption" aria-live="off" class="absolute inset-x-3 bottom-2 hidden rounded-2xl bg-slate-900/75 px-3 py-1.5 text-center text-[11px] leading-snug text-white backdrop-blur-sm"></p>
         <p id="voki-voice-note" class="absolute left-3 top-2 hidden rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold text-amber-700">Basic voice (neural voice unavailable)</p>
