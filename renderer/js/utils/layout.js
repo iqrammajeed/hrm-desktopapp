@@ -354,8 +354,11 @@
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1.5 dark:text-slate-200">Invite members <span class="text-slate-400 font-normal">(optional)</span></label>
                   <p class="text-[10px] text-slate-400 mb-2">Comma-separated email addresses (max 20).</p>
-                  <div id="meeting-invitees-input" aria-describedby="meeting-invitees-error" class="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 min-h-[44px] items-center focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 transition dark:border-slate-700 dark:bg-slate-800">
-                    <input id="meeting-invitees-text" type="text" name="invitees" placeholder="e.g. alex@voctrum.com" class="flex-1 bg-transparent border-none outline-none px-2 text-sm text-slate-700 placeholder-slate-400 dark:text-slate-100 dark:placeholder-slate-500" autocomplete="off" spellcheck="false">
+                  <div class="relative">
+                    <div id="meeting-invitees-input" aria-describedby="meeting-invitees-error" class="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 min-h-[44px] items-center focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 transition dark:border-slate-700 dark:bg-slate-800">
+                      <input id="meeting-invitees-text" type="text" name="invitees" placeholder="Search name or email..." class="flex-1 bg-transparent border-none outline-none px-2 text-sm text-slate-700 placeholder-slate-400 dark:text-slate-100 dark:placeholder-slate-500" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div id="meeting-search-results" class="absolute left-0 right-0 top-full z-30 mt-1.5 hidden max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"></div>
                   </div>
                   <span id="meeting-invitees-count" class="text-[10px] text-slate-400">0 invited</span>
                   <p id="meeting-invitees-error" class="mt-1 text-[10px] text-red-500 hidden" role="alert">Please fix invalid email addresses.</p>
@@ -692,15 +695,10 @@
         clearErrors();
 
         const payload = {
-          form: {
-            meetingType: $typeSel.val(),
-            description: $desc.val().trim(),
-            invitees: invitees.map((i) => i.email),
-            status: "in_meeting"
-            /* Field names above (meetingType, description, invitees, status) map to the
-               /Session-Status controller's action/title/description/members. Adjust these
-               keys here to match the controller's expected payload exactly. */
-          }
+          action: 1,
+          title: $typeSel.val(),
+          description: $desc.val().trim(),
+          members: invitees.map((i) => i.email)
         };
 
         try {
@@ -726,6 +724,81 @@
           const msg = err && err.message ? err.message : "Could not create meeting. Try again.";
           $submitError.text(msg).removeClass("hidden");
           // keep modal open with user input intact
+        }
+      });
+
+      // ---------- real-time employee search for invite members ----------
+      const $searchResults = $("#meeting-search-results");
+      let meetingSearchTimer = null;
+
+      function hideSearchResults() {
+        $searchResults.addClass("hidden").empty();
+      }
+
+      $inviteesText.on("input.meetingSearch", function () {
+        const q = $(this).val().trim();
+        clearTimeout(meetingSearchTimer);
+        if (!q || q.length < 2) {
+          hideSearchResults();
+          return;
+        }
+        meetingSearchTimer = setTimeout(async () => {
+          try {
+            const res = await window.Api.post("/Employee-Search", { form: q }, { suppressErrorToast: true, skipAuthRedirect: true });
+            const users = Array.isArray(res?.users) ? res.users : [];
+            const selectedEmails = new Set(invitees.map((inv) => (inv.email || "").toLowerCase()));
+            const filtered = users.filter((u) => !selectedEmails.has((u.email || "").toLowerCase()));
+
+            $searchResults.empty();
+            if (filtered.length === 0) {
+              $searchResults.append('<p class="px-3 py-2 text-xs text-slate-400">No matching employees found.</p>');
+              $searchResults.removeClass("hidden");
+              return;
+            }
+
+            filtered.forEach((u) => {
+              const fullName = `${u.fName || ""} ${u.lName || ""}`.trim() || u.email;
+              const initials = fullName
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((p) => p[0].toUpperCase())
+                .join("") || "U";
+              const bg = u.color || "#4F46E5";
+              const $item = $(`
+                <button type="button" class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-indigo-50 dark:hover:bg-slate-800">
+                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white shadow-sm" style="background:${bg}">${initials}</span>
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-xs font-semibold text-slate-800 dark:text-slate-100 emp-s-name"></p>
+                    <p class="truncate text-[11px] text-slate-500 dark:text-slate-400 emp-s-email"></p>
+                  </div>
+                  <span class="shrink-0 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">+ Add</span>
+                </button>
+              `);
+              $item.find(".emp-s-name").text(fullName);
+              $item.find(".emp-s-email").text(u.email || "");
+              $item.on("click", (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!selectedEmails.has((u.email || "").toLowerCase())) {
+                  invitees.push({ email: u.email, id: u._id || Date.now() });
+                  if (typeof renderChips === "function") renderChips();
+                }
+                $inviteesText.val("").focus();
+                hideSearchResults();
+              });
+              $searchResults.append($item);
+            });
+            $searchResults.removeClass("hidden");
+          } catch {
+            hideSearchResults();
+          }
+        }, 200);
+      });
+
+      $(document).on("click.meetingSearchClose", (e) => {
+        if (!$(e.target).closest("#meeting-invitees-input, #meeting-search-results").length) {
+          hideSearchResults();
         }
       });
 

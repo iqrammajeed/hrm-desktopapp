@@ -57,7 +57,7 @@
       $("#confirm-modal").remove();
       const btnClass = danger ? "btn-danger" : "btn-primary";
       const $modal = $(`
-        <div id="confirm-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+        <div id="confirm-modal" class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/40 p-4">
           <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true">
             <h3 class="text-base font-semibold text-slate-900"></h3>
             <p class="mt-2 text-sm text-slate-600"></p>
