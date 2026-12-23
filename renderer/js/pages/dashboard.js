@@ -1387,7 +1387,7 @@ $(async function () {
     $content.html(`
       <!-- Meal Breaks Section -->
       <section>
-        <button type="button" data-section="meal" class="logs-section-toggle flex w-full items-center justify-between rounded-xl bg-amber-50/80 px-3.5 py-2.5 text-left transition hover:bg-amber-100/70 dark:bg-amber-500/12 dark:hover:bg-amber-500/20">
+        <button type="button" data-section="meal" class="logs-section-toggle flex w-full items-center justify-between rounded-xl bg-amber-50/80 px-3.5 py-2.5 text-left transition hover:bg-amber-100/70 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 dark:border dark:border-amber-500/25">
           <div class="flex items-center gap-2.5">
             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300">
               <svg class="h-4 w-4" viewBox="0 0 28 28" fill="none">
@@ -1410,7 +1410,7 @@ $(async function () {
 
       <!-- Bio Breaks Section -->
       <section>
-        <button type="button" data-section="bio" class="logs-section-toggle flex w-full items-center justify-between rounded-xl bg-teal-50/80 px-3.5 py-2.5 text-left transition hover:bg-teal-100/70 dark:bg-teal-500/12 dark:hover:bg-teal-500/20">
+        <button type="button" data-section="bio" class="logs-section-toggle flex w-full items-center justify-between rounded-xl bg-teal-50/80 px-3.5 py-2.5 text-left transition hover:bg-teal-100/70 dark:bg-teal-500/20 dark:hover:bg-teal-500/30 dark:border dark:border-teal-500/25">
           <div class="flex items-center gap-2.5">
             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-500/20 text-teal-700 dark:text-teal-300">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none">
