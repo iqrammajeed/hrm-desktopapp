@@ -712,7 +712,7 @@ $(async function () {
         onBioBreak: bt === "BIO" || bt === "bioBreak",
         onBreakOne: bt === "REGULAR" || bt === "breakOne" || bt === "breakTwo",
         onBreakTwo: false,
-        inMeeting: !!data?.inMeeting
+        inMeeting: !!(data?.inMeeting || data?.call)
       };
       window.electronAPI?.updateTrackingState?.(eligState);
       syncHeartbeatForState(eligState);

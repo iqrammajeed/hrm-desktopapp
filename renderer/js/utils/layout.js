@@ -269,6 +269,8 @@
                     </button>
                   </div>
 
+                  <div class="border-t border-slate-100 p-1.5 dark:border-slate-800">
+                    <p class="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Status</p>
                     <button type="button" id="menu-meeting" class="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 dark:text-slate-200 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300">
                       <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition group-hover:bg-indigo-500/15 group-hover:text-indigo-600 dark:bg-slate-800 dark:text-slate-400 dark:group-hover:text-indigo-300">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
@@ -277,6 +279,16 @@
                       </span>
                       <span>In meeting</span>
                     </button>
+
+                    <button type="button" id="menu-call" class="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300">
+                      <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition group-hover:bg-emerald-500/15 group-hover:text-emerald-600 dark:bg-slate-800 dark:text-slate-400 dark:group-hover:text-emerald-300">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                        </svg>
+                      </span>
+                      <span id="menu-call-label">On call</span>
+                    </button>
+                  </div>
 
                   <div class="border-t border-slate-100 p-1.5 dark:border-slate-800">
                     <button type="button" id="menu-signout" class="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15">
@@ -726,6 +738,28 @@
         e.stopPropagation();
         closeProfileDropdown();
         openMeetingModal();
+      });
+
+      let isOnCall = false;
+      $("#menu-call").on("click", async (e) => {
+        e.stopPropagation();
+        closeProfileDropdown();
+        try {
+          if (!isOnCall) {
+            await window.Api.post("/Activity-CallStart", {});
+            isOnCall = true;
+            $("#menu-call-label").text("End call");
+            window.UI.toast("Status updated: On call", "success");
+          } else {
+            await window.Api.post("/Activity-CallEnd", {});
+            isOnCall = false;
+            $("#menu-call-label").text("On call");
+            window.UI.toast("Call ended", "info");
+          }
+          $(window).trigger("session-status:changed");
+        } catch {
+          // Api already shows error toast
+        }
       });
       $("#page-title").text(title);
       $("#topbar-user").text(displayName);
