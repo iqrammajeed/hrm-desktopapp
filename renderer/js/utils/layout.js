@@ -273,7 +273,7 @@
                           <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                       </span>
-                      <span>In meeting</span>
+                      <span id="menu-meeting-label">In meeting</span>
                     </button>
 
                     <button type="button" id="menu-call" class="group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300">
@@ -711,6 +711,8 @@
           window.UI.toast("Meeting created", "success");
           $(window).trigger("session-status:changed");
           setMeetingIndicator(true);
+          isInMeeting = true;
+          $("#menu-meeting-label").text("End meeting");
           $form.trigger("reset");
           invitees = [];
           renderChips();
@@ -803,13 +805,52 @@
       });
 
       // ---------- menu wiring ----------
-      $("#menu-meeting").on("click", (e) => {
+      let isInMeeting = false;
+      $("#menu-meeting").on("click", async (e) => {
         e.stopPropagation();
         closeProfileDropdown();
+        if (isInMeeting) {
+          try {
+            await window.Api.post("/Session-StatusRevert", { action: "1" });
+            isInMeeting = false;
+            $("#menu-meeting-label").text("In meeting");
+            if (typeof setMeetingIndicator === "function") setMeetingIndicator(false);
+            window.UI.toast("Meeting ended", "info");
+            $(window).trigger("session-status:changed");
+          } catch {
+            // Api shows error toast
+          }
+          return;
+        }
         openMeetingModal();
       });
 
       let isOnCall = false;
+
+      // Persist active Meeting / Call status across page reloads
+      (async function syncStatusLabels() {
+        try {
+          const s = await window.Api.get("/Session-Show", null, { suppressErrorToast: true, skipAuthRedirect: true });
+          if (s?.inMeeting) {
+            isInMeeting = true;
+            $("#menu-meeting-label").text("End meeting");
+            if (typeof setMeetingIndicator === "function") setMeetingIndicator(true);
+          } else {
+            isInMeeting = false;
+            $("#menu-meeting-label").text("In meeting");
+          }
+          if (s?.call) {
+            isOnCall = true;
+            $("#menu-call-label").text("End call");
+          } else {
+            isOnCall = false;
+            $("#menu-call-label").text("On call");
+          }
+        } catch {
+          // Non-fatal
+        }
+      })();
+
       $("#menu-call").on("click", async (e) => {
         e.stopPropagation();
         closeProfileDropdown();
