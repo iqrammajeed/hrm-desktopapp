@@ -40,26 +40,11 @@
       id: "leaves",
       label: "Leaves",
       page: "leaves.html",
-      badge: "2",
-      badgeColor: "bg-indigo-500/15 text-indigo-600 dark:bg-indigo-400/20 dark:text-indigo-300",
       iconClass: "icon-anim-bounce",
       icon: `<svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
         <rect x="3" y="4" width="18" height="17" rx="3" />
         <path d="M8 2v4M16 2v4M3 9.5h18" />
         <path d="M9 14.5l2 2 4-4" />
-      </svg>`
-    },
-    {
-      id: "support",
-      label: "IT Support",
-      page: "support.html",
-      badge: "1",
-      badgeColor: "bg-amber-500/15 text-amber-700 dark:bg-amber-400/20 dark:text-amber-300",
-      iconClass: "icon-anim-tilt",
-      icon: `<svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="9" />
-        <circle cx="12" cy="12" r="3.5" />
-        <path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9" />
       </svg>`
     },
     {
@@ -70,6 +55,17 @@
       icon: `<svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
         <path d="M3 17l6-6 4 4 8-8" />
         <path d="M15 7h6v6" />
+      </svg>`
+    },
+    {
+      id: "support",
+      label: "IT Support",
+      page: "support.html",
+      iconClass: "icon-anim-tilt",
+      icon: `<svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="3.5" />
+        <path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9" />
       </svg>`
     }
   ];
