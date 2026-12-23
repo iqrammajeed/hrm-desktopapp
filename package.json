@@ -7,7 +7,7 @@
     "build:css": "tailwindcss -i ./renderer/css/input.css -o ./renderer/css/output.css --minify",
     "watch:css": "tailwindcss -i ./renderer/css/input.css -o ./renderer/css/output.css --watch",
     "start": "npm run build:css && electron .",
-    "dev": "electron .",
+    "dev": "npm run build:css && electron .",
     "build:win": "npm run build:css && electron-builder --win",
     "build:mac": "npm run build:css && electron-builder --mac",
     "build:linux": "npm run build:css && electron-builder --linux"

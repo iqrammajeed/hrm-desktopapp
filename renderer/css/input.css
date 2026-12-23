@@ -294,6 +294,37 @@
 }
 
 /* Steaming cup */
+.date-picker-wrap {
+  position: relative;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.date-picker-wrap:hover {
+  transform: translateY(-1px);
+}
+
+.date-picker-wrap:focus-within {
+  transform: translateY(-2px);
+}
+
+.date-picker-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.65;
+  padding: 4px;
+  border-radius: 6px;
+  transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+}
+
+.date-picker-input::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+  transform: scale(1.12);
+  background-color: rgba(99, 102, 241, 0.12);
+}
+
+html.dark .date-picker-input {
+  color-scheme: dark;
+}
+
 @keyframes breakSteam {
   0% { opacity: 0; transform: translateY(5px) scaleX(0.9); }
   45% { opacity: 0.9; }

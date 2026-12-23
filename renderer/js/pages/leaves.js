@@ -1030,7 +1030,93 @@ $(async function () {
       window.UI.toast(successMsg, "success");
       setTimeout(async () => {
         closeModal();
-        await loadLeaves(1);
+        // --- Custom Animated Calendar Popover ---
+  const DP_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  let dpActiveTarget = null;
+  let dpYear = new Date().getFullYear();
+  let dpMonth = new Date().getMonth();
+
+  function toIsoDate(y, m, d) {
+    return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+
+  function renderDp() {
+    $("#dp-month-label").text(`${DP_MONTHS[dpMonth]} ${dpYear}`);
+    const $days = $("#dp-days").empty();
+    const firstDow = new Date(dpYear, dpMonth, 1).getDay();
+    const daysInMonth = new Date(dpYear, dpMonth + 1, 0).getDate();
+    const fromVal = $("#leave-from").val();
+    const toVal = $("#leave-to").val();
+    const todayIso = toIsoDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+
+    for (let i = 0; i < firstDow; i++) {
+      $days.append('<div class="h-8"></div>');
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = toIsoDate(dpYear, dpMonth, d);
+      const isFrom = iso === fromVal;
+      const isTo = iso === toVal;
+      const inRange = fromVal && toVal && iso > fromVal && iso < toVal;
+      const isToday = iso === todayIso;
+
+      let cls = "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800";
+      if (isFrom) cls = "bg-indigo-600 text-white font-bold shadow-sm";
+      else if (isTo) cls = "bg-emerald-600 text-white font-bold shadow-sm";
+      else if (inRange) cls = "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200";
+      else if (isToday) cls += " ring-1 ring-indigo-400";
+
+      $days.append(`<button type="button" data-dp-date="${iso}" class="tabular-nums flex h-8 w-full items-center justify-center rounded-lg text-xs transition-transform duration-150 hover:scale-105 ${cls}">${d}</button>`);
+    }
+  }
+
+  function openDp(targetId) {
+    dpActiveTarget = targetId;
+    const existing = $(`#${targetId}`).val();
+    if (existing && /^\d{4}-\d{2}-\d{2}$/.test(existing)) {
+      const [y, m] = existing.split("-").map(Number);
+      dpYear = y;
+      dpMonth = m - 1;
+    }
+    const $dp = $("#custom-dp");
+    $dp.toggleClass("sm:left-0 sm:right-auto", targetId === "leave-from");
+    $dp.toggleClass("sm:left-auto sm:right-0", targetId === "leave-to");
+    renderDp();
+    $dp.removeClass("hidden");
+    requestAnimationFrame(() => $dp.removeClass("scale-95 opacity-0").addClass("scale-100 opacity-100"));
+  }
+
+  function closeDp() {
+    const $dp = $("#custom-dp");
+    $dp.removeClass("scale-100 opacity-100").addClass("scale-95 opacity-0");
+    setTimeout(() => $dp.addClass("hidden"), 150);
+  }
+
+  $(document).on("click", ".dp-trigger", function (e) {
+    e.stopPropagation();
+    openDp($(this).data("dp-target"));
+  });
+  $("#dp-prev").on("click", (e) => { e.stopPropagation(); dpMonth--; if (dpMonth < 0) { dpMonth = 11; dpYear--; } renderDp(); });
+  $("#dp-next").on("click", (e) => { e.stopPropagation(); dpMonth++; if (dpMonth > 11) { dpMonth = 0; dpYear++; } renderDp(); });
+  $("#dp-close").on("click", (e) => { e.stopPropagation(); closeDp(); });
+  $("#dp-today").on("click", (e) => {
+    e.stopPropagation();
+    if (!dpActiveTarget) return;
+    const t = new Date();
+    $(`#${dpActiveTarget}`).val(toIsoDate(t.getFullYear(), t.getMonth(), t.getDate())).trigger("change");
+    closeDp();
+  });
+  $(document).on("click", "[data-dp-date]", function (e) {
+    e.stopPropagation();
+    if (!dpActiveTarget) return;
+    const iso = $(this).data("dp-date");
+    $(`#${dpActiveTarget}`).val(iso).trigger("change");
+    closeDp();
+  });
+  $(document).on("click.customDp", function (e) {
+    if (!$(e.target).closest("#custom-dp, .dp-trigger").length) closeDp();
+  });
+
+  await loadLeaves(1);
       }, 1500);
     } catch {
       // Api already shows error toast
@@ -1038,6 +1124,92 @@ $(async function () {
       $("#leave-submit").prop("disabled", false);
       $("#leave-submit-text").text("Submit request");
     }
+  });
+
+  // --- Custom Animated Calendar Popover ---
+  const DP_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  let dpActiveTarget = null;
+  let dpYear = new Date().getFullYear();
+  let dpMonth = new Date().getMonth();
+
+  function toIsoDate(y, m, d) {
+    return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+
+  function renderDp() {
+    $("#dp-month-label").text(`${DP_MONTHS[dpMonth]} ${dpYear}`);
+    const $days = $("#dp-days").empty();
+    const firstDow = new Date(dpYear, dpMonth, 1).getDay();
+    const daysInMonth = new Date(dpYear, dpMonth + 1, 0).getDate();
+    const fromVal = $("#leave-from").val();
+    const toVal = $("#leave-to").val();
+    const todayIso = toIsoDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+
+    for (let i = 0; i < firstDow; i++) {
+      $days.append('<div class="h-8"></div>');
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = toIsoDate(dpYear, dpMonth, d);
+      const isFrom = iso === fromVal;
+      const isTo = iso === toVal;
+      const inRange = fromVal && toVal && iso > fromVal && iso < toVal;
+      const isToday = iso === todayIso;
+
+      let cls = "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800";
+      if (isFrom) cls = "bg-indigo-600 text-white font-bold shadow-sm";
+      else if (isTo) cls = "bg-emerald-600 text-white font-bold shadow-sm";
+      else if (inRange) cls = "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200";
+      else if (isToday) cls += " ring-1 ring-indigo-400";
+
+      $days.append(`<button type="button" data-dp-date="${iso}" class="tabular-nums flex h-8 w-full items-center justify-center rounded-lg text-xs transition-transform duration-150 hover:scale-105 ${cls}">${d}</button>`);
+    }
+  }
+
+  function openDp(targetId) {
+    dpActiveTarget = targetId;
+    const existing = $(`#${targetId}`).val();
+    if (existing && /^\d{4}-\d{2}-\d{2}$/.test(existing)) {
+      const [y, m] = existing.split("-").map(Number);
+      dpYear = y;
+      dpMonth = m - 1;
+    }
+    const $dp = $("#custom-dp");
+    $dp.toggleClass("sm:left-0 sm:right-auto", targetId === "leave-from");
+    $dp.toggleClass("sm:left-auto sm:right-0", targetId === "leave-to");
+    renderDp();
+    $dp.removeClass("hidden");
+    requestAnimationFrame(() => $dp.removeClass("scale-95 opacity-0").addClass("scale-100 opacity-100"));
+  }
+
+  function closeDp() {
+    const $dp = $("#custom-dp");
+    $dp.removeClass("scale-100 opacity-100").addClass("scale-95 opacity-0");
+    setTimeout(() => $dp.addClass("hidden"), 150);
+  }
+
+  $(document).on("click", ".dp-trigger", function (e) {
+    e.stopPropagation();
+    openDp($(this).data("dp-target"));
+  });
+  $("#dp-prev").on("click", (e) => { e.stopPropagation(); dpMonth--; if (dpMonth < 0) { dpMonth = 11; dpYear--; } renderDp(); });
+  $("#dp-next").on("click", (e) => { e.stopPropagation(); dpMonth++; if (dpMonth > 11) { dpMonth = 0; dpYear++; } renderDp(); });
+  $("#dp-close").on("click", (e) => { e.stopPropagation(); closeDp(); });
+  $("#dp-today").on("click", (e) => {
+    e.stopPropagation();
+    if (!dpActiveTarget) return;
+    const t = new Date();
+    $(`#${dpActiveTarget}`).val(toIsoDate(t.getFullYear(), t.getMonth(), t.getDate())).trigger("change");
+    closeDp();
+  });
+  $(document).on("click", "[data-dp-date]", function (e) {
+    e.stopPropagation();
+    if (!dpActiveTarget) return;
+    const iso = $(this).data("dp-date");
+    $(`#${dpActiveTarget}`).val(iso).trigger("change");
+    closeDp();
+  });
+  $(document).on("click.customDp", function (e) {
+    if (!$(e.target).closest("#custom-dp, .dp-trigger").length) closeDp();
   });
 
   await loadLeaves(1);
