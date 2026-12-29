@@ -713,6 +713,7 @@
           setMeetingIndicator(true);
           isInMeeting = true;
           $("#menu-meeting-label").text("End meeting");
+          window.electronAPI?.updateTrackingState?.({ inMeeting: true });
           $form.trigger("reset");
           invitees = [];
           renderChips();
@@ -815,6 +816,7 @@
             isInMeeting = false;
             $("#menu-meeting-label").text("In meeting");
             if (typeof setMeetingIndicator === "function") setMeetingIndicator(false);
+            window.electronAPI?.updateTrackingState?.({ inMeeting: !!isOnCall });
             window.UI.toast("Meeting ended", "info");
             $(window).trigger("session-status:changed");
           } catch {
@@ -846,6 +848,7 @@
             isOnCall = false;
             $("#menu-call-label").text("On call");
           }
+          window.electronAPI?.updateTrackingState?.({ inMeeting: !!(s?.inMeeting || s?.call) });
         } catch {
           // Non-fatal
         }
@@ -859,11 +862,13 @@
             await window.Api.post("/Activity-CallStart", {});
             isOnCall = true;
             $("#menu-call-label").text("End call");
+            window.electronAPI?.updateTrackingState?.({ inMeeting: true });
             window.UI.toast("Status updated: On call", "success");
           } else {
             await window.Api.post("/Activity-CallEnd", {});
             isOnCall = false;
             $("#menu-call-label").text("On call");
+            window.electronAPI?.updateTrackingState?.({ inMeeting: !!isInMeeting });
             window.UI.toast("Call ended", "info");
           }
           $(window).trigger("session-status:changed");

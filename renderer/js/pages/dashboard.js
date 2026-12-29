@@ -1660,6 +1660,11 @@ $(async function () {
     renderHolidayList();
   });
 
+  // Refresh dashboard & tracker whenever meeting/call status changes from navbar
+  $(window).on("session-status:changed", () => {
+    loadDashboard();
+  });
+
   // Listen to MouseIdleTracker events from main process
   window.electronAPI?.onTrackerWarning?.(({ remainingSec }) => {
     window.UI.toast(`No mouse activity. Bio break starts in ${remainingSec}s. Move your mouse to cancel.`, "warning", 2500);
