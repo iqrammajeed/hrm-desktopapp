@@ -848,7 +848,31 @@
             isOnCall = false;
             $("#menu-call-label").text("On call");
           }
-          window.electronAPI?.updateTrackingState?.({ inMeeting: !!(s?.inMeeting || s?.call) });
+          const isEligible = !!(s && !s.isNoSession && !s.logoutTime && !s.breakType && !s.inMeeting && !s.call);
+          window.electronAPI?.updateTrackingState?.({
+            isLoggedIn: true,
+            hasCheckedIn: !!(s && !s.isNoSession),
+            hasCheckedOut: !!s?.logoutTime,
+            onBioBreak: s?.breakType === "BIO" || s?.breakType === "bioBreak",
+            onBreakOne: s?.breakType === "REGULAR" || s?.breakType === "breakOne" || s?.breakType === "breakTwo",
+            onBreakTwo: false,
+            inMeeting: !!(s?.inMeeting || s?.call)
+          });
+
+          // Global heartbeat on EVERY page (prevents false offline Bio Breaks when leaving Dashboard)
+          if (isEligible && !window.__hrmGlobalHeartbeat) {
+            const getSid = () => {
+              let sid = localStorage.getItem("hrm_tracker_session_id");
+              if (!sid) {
+                sid = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+                localStorage.setItem("hrm_tracker_session_id", sid);
+              }
+              return sid;
+            };
+            const beat = () => window.Api.post("/Activity-Heartbeat", { sessionId: getSid() }, { suppressErrorToast: true, skipAuthRedirect: true }).catch(() => {});
+            beat();
+            window.__hrmGlobalHeartbeat = setInterval(beat, 30000);
+          }
         } catch {
           // Non-fatal
         }

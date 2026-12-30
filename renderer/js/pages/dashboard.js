@@ -687,18 +687,9 @@ $(async function () {
     if (heartbeatTimer) sendHeartbeat();
   });
 
-  window.addEventListener("beforeunload", () => {
-    stopHeartbeat();
-    try {
-      const apiBase = window.Api?.BASE_URL || "https://api.voctrum.com/api";
-      navigator.sendBeacon?.(
-        `${apiBase}/Activity-AppClosing`,
-        new Blob([JSON.stringify({ sessionId: trackerSessionId })], { type: "application/json" })
-      );
-    } catch {
-      // Ignore on unload
-    }
-  });
+  // Note: Do NOT send /Activity-AppClosing on beforeunload — beforeunload fires
+  // on every page navigation (Leaves, Daily Arrival, etc.) and Ctrl+R reload,
+  // which falsely triggered the 3-minute offline Bio Break while actively working!
 
   async function loadDashboard() {
     try {
