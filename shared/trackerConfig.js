@@ -4,7 +4,7 @@
  */
 
 const DEFAULTS = Object.freeze({
-  IDLE_LIMIT_MS: 4 * 60 * 1000,        // 4 min
+  IDLE_LIMIT_MS: 6 * 60 * 1000,        // 6 min
   POLL_INTERVAL_MS: 1000,              // 1 s
   MOVE_THRESHOLD_PX: 3,                // 3 px
   WARNING_BEFORE_MS: 30 * 1000,        // 30 s (0 disables)
