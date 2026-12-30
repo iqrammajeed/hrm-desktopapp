@@ -1675,17 +1675,22 @@ $(async function () {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       const ctx = new Ctx();
-      [587.33, 880].forEach((freq, i) => {
+      // Bold, loud 3-tone alert chime
+      [
+        { freq: 880, start: 0, dur: 0.22 },
+        { freq: 1174.66, start: 0.2, dur: 0.22 },
+        { freq: 880, start: 0.42, dur: 0.35 }
+      ].forEach(({ freq, start, dur }) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = "sine";
+        osc.type = "triangle";
         osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.35, ctx.currentTime + i * 0.14);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.32);
+        gain.gain.setValueAtTime(0.85, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + i * 0.14);
-        osc.stop(ctx.currentTime + i * 0.14 + 0.35);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + dur + 0.02);
       });
     } catch {
       // Ignore audio errors
