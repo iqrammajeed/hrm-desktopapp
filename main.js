@@ -39,7 +39,8 @@ function initMouseTracker() {
           title: "Voctrum — Bio Break Started",
           body: "Bio break started automatically: no mouse activity.",
           icon: path.join(__dirname, "assets/app_logo.png"),
-          silent: false
+          silent: false,
+          urgency: "critical"
         }).show();
       }
     },
@@ -142,7 +143,8 @@ ipcMain.handle("app:notify", (_event, { title, body } = {}) => {
     title: title || "Voctrum — Modern HRM",
     body: body || "",
     icon: path.join(__dirname, "assets/app_logo.png"),
-    silent: false
+    silent: false,
+    urgency: "critical"
   });
   note.show();
   return true;
@@ -189,6 +191,8 @@ function setupAutoUpdater() {
 }
 
 // --- App Lifecycle ---
+
+app.setAppUserModelId("com.voctrum.desktop");
 
 app.whenReady().then(() => {
   createWindow();

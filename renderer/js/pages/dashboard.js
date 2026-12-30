@@ -1670,9 +1670,32 @@ $(async function () {
     window.UI.toast(`No mouse activity. Bio break starts in ${remainingSec}s. Move your mouse to cancel.`, "warning", 2500);
   });
 
+  function playAlertChime() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      [587.33, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.35, ctx.currentTime + i * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.32);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.14);
+        osc.stop(ctx.currentTime + i * 0.14 + 0.35);
+      });
+    } catch {
+      // Ignore audio errors
+    }
+  }
+
   window.electronAPI?.onTrackerTriggerBioBreak?.(async (payload) => {
     try {
       await window.Api.post("/Session-BreakBioIn", payload, { suppressErrorToast: true });
+      playAlertChime();
       window.UI.toast("Bio break started automatically: no mouse activity.", "info", 5000);
       await loadDashboard();
     } catch {
